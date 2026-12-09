@@ -1,10 +1,12 @@
 # Proof Work Status
 
-This note records the proof agenda after the July 2026 certificate and ARB proof work.  It supersedes the earlier ARB proof review that treated realisability, maximal-run terminal accounting, opportunity agreement, and certificate replay as open items.  The current branch has those results in Lean, so the current theorem surface is the starting point for the next proof pass.
+This note describes the checked-in proof targets, runtime replay verification, and remaining proof work.
 
-## Current ARB Surface
+## Proof Coverage
 
-ARB is the most complete proof target.  Its proof library has 38 proof files, 665 theorem or lemma declarations, and 21,297 lines according to `arb/docs/proofstats.md`.  A targeted scan found no `sorry`, no `axiom` declarations, and no `unsafe` declarations in the ARB, ADC, or AARD engine proof trees; the word `admit` appears only in prose.
+AAR's proof root imports all 38 proof modules.  The [source inventory](../arb/docs/proofstats.md) contains 667 theorem and lemma declarations across 21,338 lines.  ADC's maintained proof root imports 14 of its 69 proof files.  Its [source inventory](../adc/docs/proofstats.md) includes declarations outside that build.  AARD imports all eight proof files.
+
+The engine proof sources contain no `sorry`, `axiom`, or `unsafe` declarations.  Concrete examples in the adjudication engines use `native_decide`.  VMCP's proof tree uses kernel-checked proofs without `native_decide`.
 
 | Area | Anchor theorem or file | Status |
 | --- | --- | --- |
@@ -13,17 +15,17 @@ ARB is the most complete proof target.  Its proof library has 38 proof files, 66
 | Case frame | `initialized_run_preserves_caseFrame` | Proposition, policy, and council identity are fixed across a run. |
 | Material limits and provenance | `reachable_materialLimitsRespected`, `reachable_recordProvenance`, `stepReachableFrom_materialsExtend` | Admitted materials respect caps, have allowed origins, and grow by suffix. |
 | Outcome soundness | `reachable_closed_demonstrated_sound`, `reachable_closed_not_demonstrated_sound`, `reachable_closed_no_majority_sound` | Closed outcomes follow from current-round votes, the threshold, and executable closure conditions. |
-| Liveness and realisability | `reachable_nonclosed_has_nextOpportunity`, `reachable_active_has_successful_step` | Reachable live states expose an opportunity and admit at least one successful public action. |
+| Liveness and realisability | `reachable_active_has_nextOpportunity`, `reachable_active_has_successful_step` | Reachable live states expose an opportunity and admit at least one successful public action. |
 | Maximal paths | `initializedStepPathMaximal_terminal_accounted` | A maximal successful path from initialization ends closed with an enumerated resolution or failed with an accounted party-opportunity failure. |
-| Opportunity agreement | `accepted_actor_action_matches_current_opportunity` | Accepted actor-facing actions match the advertised role and allowed-tool list. |
+| Opportunity agreement | `reachable_actor_step_matches_nextOpportunity` | Accepted actor-facing actions match the advertised role and allowed-tool list. |
 | Replay certificates | `checkReplayCertificate_terminal_facts` | Accepted terminal replay certificates expose exact replay, reachability, bounded length, decision-summary replay, and closed or failed terminal facts. |
 | Failure resilience | `step_fail_opportunity_same_round_resilience` | Same-round opportunity failure preserves stored council votes and does not create a substantive result once no substantive outcome remains viable. |
 | Decision rule | `DecisionRuleFacts`, `DecisionRuleCharacterization` | The executable threshold rule has permutation invariance, neutrality, quota monotonicity, and a count-level characterization. |
-| Due process | `reachable_status_closed_merits_complete`, certificate due-process facts | Closed cases and accepted closed certificates carry the ordered mandatory merits filings and filing-count facts. |
+| Due process | `reachable_closed_merits_complete`, certificate due-process facts | Closed cases and accepted closed certificates carry the ordered mandatory merits filings and filing-count facts. |
 
 ## Certificate Work
 
-The term "certificate" in these systems names a package of a run's input, its accepted-action record, and its claimed final state, bound together by hashes.  The package carries no signature and no endorsement, and verification is recomputation: the verifier replays the recorded actions through the engine and compares the result with the claim.  The word is borrowed from complexity theory, where a certificate is a witness that makes a claim checkable without search; the check here re-executes every engine transition, and it saves work only because the recorded actions remove any search and the model calls are not repeated.  Readers who expect the ordinary sense of an authority's attestation will be misled.  A passing package shows the claimed outcome follows from the recorded history under the rules; whether the recorded history is what actually happened is outside its scope and is covered, when needed, by attested execution.
+A replay certificate packages the initialization, accepted actions or transitions, and claimed final state.  Runtime verifiers replay those transitions and compare final-state hashes.  A passing check establishes consistency with the engine rules.  Attested execution or independent participant records establish the record's provenance.
 
 All three adjudication procedures carry the certificate path: runtime certificates, an explicit verifier command, service artifact exposure, and Lean replay facts.  ARB is the reference implementation because its proof package is the deepest.  Services list and fetch certificate artifacts; they do not run replay verification during case creation, listing, polling, or artifact reads.
 
@@ -35,7 +37,7 @@ All three adjudication procedures carry the certificate path: runtime certificat
 
 ## Remaining Direction
 
-Future proof work should support operational or adjudicative claims that the system already exposes.  The current branch does not need a new ARB removal-interleaving theorem.  ARB already exposes the relevant council-failure boundary through ordered accepted actions, current-round-voter protection, failure recording, and rule-governed continuation after failure.
+ARB failure proofs cover ordered accepted actions, current-round-voter protection, failure recording, and continuation after failure.  Step-commutation work remains deferred until the runtime or API specifies order independence.
 
 | Area | Direction | Reason |
 | --- | --- | --- |
@@ -47,4 +49,4 @@ The matched-case theorem supports a narrow operational statement about removals:
 
 ## Current Limits
 
-The proof surface verifies the executable procedure and stored records.  It does not prove that a lawyer searched well, that a council member reasoned well, or that the underlying proposition is true.  Those limits are appropriate for the current system: Lean verifies the procedure, the certificate binds a packet to the engine transition sequence, and the record remains the source for human review of advocacy and evidence quality.
+The checked proof targets establish properties of the executable procedure and stored records.  Advocacy quality, council reasoning, and the truth of the proposition require evidence assessment beyond those theorems.  Review of advocacy and evidence quality depends on the run record.

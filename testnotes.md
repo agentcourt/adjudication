@@ -14,9 +14,9 @@ committed complaints, all of which parse.  No attested runs.
 
 `examples/iran-airspace-may-24-condition-open-record/` has no `complaint.md`.
 That is intentional and its README says so: the complaint is generated from
-`situation.md`, and `market-page.txt` is passed as the only case-packet file.  It
-also uses `aar case --attorney-model` rather than OpenClaw containers, which is a
-second attorney path not yet exercised here.
+`situation.md`, and `market-page.txt` is passed as the only case-packet file.  The command previously shown in its README used `--attorney-model`, which the
+current `aar case` parser rejects.  The 2026-11-12 documentation review replaced
+that command with `aar run`.
 
 ## Council seat failures
 
@@ -64,7 +64,7 @@ deleted `model-speed.sh` did at pool-construction time by recording
 
 ### The pool is stale
 
-`common/data/personas/pool.jsonl` was generated 2026-07-09.  Nineteen days later
+`common/data/personas/pool.jsonl` was updated in Git on 2026-07-09.  Nineteen days later
 one endpoint is gone and three more seats cannot do the work.  The manual already
 says current-provider claims require a refreshed inventory and fresh evals; this
 run is evidence of how quickly that becomes true.
@@ -162,14 +162,14 @@ of them is a fourth failure mode not seen in `ex03`.
 | C5 | `openai/gpt-oss-120b` | Tool-use 404. |
 
 A sixth seat was replaced at preflight for the same missing-endpoint 404 seen in
-`ex03`.  Across the two runs, seven of twelve seated council members failed, and
-five of those failures were the tool-use 404 that preflight cannot see.
+`ex03`.  Across the two runs, seven of ten seated council members failed, and
+four of those failures were the tool-use 404 that preflight cannot see.
 
 Two seats voting `demonstrated` still yields `no_majority` because
 `required_votes_for_decision` is 3.  The engine is right; the council is the
-problem.  The Clerk `result` route returns `council_members: []`, so the same
-reporting gap noted above applies to the API as well as to `run.json` and
-`digest.md`.
+problem.  The later reporting fix described above exposes council failures in the Clerk
+result and digest.  `run.json` already carried the member statuses in
+`final_state.case.council_members`.
 
 ### Artifact routes and path confinement
 

@@ -6,8 +6,6 @@ Agent Arbitration Degree, or AARD, runs an arbitration about one question and re
 
 AARD supports several operating modes.  `aard case` runs one case and exposes HTTP APIs for lawyers, observers, and optional council members.  `aard run` starts a complete local arbitration with OpenClaw lawyer containers, a local MCP server, and Pi council agents.  `aard service` runs a long-lived HTTP service that can start and track many `aard run` cases through the Clerk API.  `aard mcp` exposes the case and role APIs through MCP for lawyers, observers, and council members that use MCP instead of direct HTTP.
 
-The normal end-to-end path is `aard run`.  It starts the case process in Go, starts the AARD MCP server, starts OpenClaw lawyers unless a role is assigned to a remote OpenClaw, starts Pi council agents when deliberation begins, and writes final output under one run directory.  The service path uses the same `aard run` command as a child process; the Clerk API gives an operator HTTP endpoints to create, list, and kill those full runs.
-
 All commands in this document assume the working directory is `arbd/` unless a command says otherwise.
 
 ## Operating Model
@@ -169,7 +167,7 @@ Use command help to see current flags:
 
 `aard verify-certificate` checks a completed packet's replay certificate.  The command reads `certificate.json`, replays the initialization request and accepted public actions through the configured Lean engine, and compares the replayed final state to the certificate's claimed final-state hash.  It also reads `state.json` from the same packet and requires that file to match the certificate hash.
 
-The name "certificate" overstates what this file is.  It is a package of the run's input, its accepted-action record, and its claimed final state, with hashes tying the package to the packet.  It carries no signature and no endorsement.  The word is borrowed from complexity theory, where a certificate is a witness that makes a claim checkable without search; here the check is a full re-execution of every engine transition, and it saves work only because the recorded actions remove any search and the model calls are not repeated.  A passing verification shows that the claimed outcome follows from the recorded history under the engine's rules.  It does not show that the recorded history is what actually happened: any internally legal history yields a passing package.  Establishing that the record is genuine requires attested execution or records held by the participants themselves.
+A passing verification establishes that the recorded engine transitions produce the claimed final state.  The hashes check consistency among packet files.  Establishing who produced the record requires attested execution or independent participant records.
 
 The certificate contains the engine-visible transition record.  `initialize_request` contains the exact initial state, degree question, and council roster sent to `initialize_case`.  `actions` contains the public actions the engine accepted, in order, with `action_type`, `actor_role`, and `payload`.  `claimed_final_state_sha256` is the SHA-256 hash of the compact JSON encoding of `claimed_final_state`.
 
@@ -327,6 +325,8 @@ Important flags:
 
 An MCP client creates a session by sending the JSON-RPC `initialize` request to `/mcp` with the case and role query parameters.  The server returns an `Mcp-Session-Id` response header.  Subsequent MCP JSON-RPC requests for that session must include that header, and `DELETE /mcp` with the same header deletes the session.  A client that loses its session can initialize a new one with the same case and role query parameters.
 
+The bearer token grants access to the MCP server.  A token holder can initialize any valid role or council assignment accepted by the backing case API, using the URL query parameters.  The generated lawyer file supplies an assignment, while the token grants server-wide access.
+
 The MCP tool set is stable during a session.  Tools that are not allowed for the current opportunity return an AARD error rather than changing the MCP tool list.  All MCP sessions expose `wait_for_opportunity` and `get_current_opportunity`.  Lawyer and observer sessions also expose role tools; council sessions expose council tools.
 
 | Session | MCP tools |
@@ -395,6 +395,7 @@ Important run flags:
 | `--openclaw-auth` | `auto`, `codex`, or `api-key`. |
 | `--openclaw-codex-auth` | Codex `auth.json` path. |
 | `--openclaw-lawyer-start-delay-seconds` | Delay between plaintiff and defendant container starts.  Default: 15 seconds. |
+| `--openclaw-network` | Docker network for OpenClaw lawyers: `host` or empty. |
 | `--pi-image` | Pi container image. |
 | `--pi-mcp-adapter` | Pi MCP adapter path or package source. |
 | `--council-output-limit-bytes` | Total stdout plus stderr limit per Pi council process.  Default: 128 MiB. |
@@ -425,7 +426,7 @@ API-key mode is supported by the code.  It requires `OPENAI_API_KEY` and passes 
 
 ## Secrets And Access
 
-Treat Codex `auth.json`, any staged per-lawyer Codex home, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, service bearer tokens, MCP bearer tokens, and generated remote-lawyer skill files as secrets.  The generated remote-lawyer skill contains an MCP server JSON object with a bearer token for one case role.  Give that file only to the OpenClaw instance assigned to that role.
+Treat Codex `auth.json`, any staged per-lawyer Codex home, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, service bearer tokens, MCP bearer tokens, and generated remote-lawyer skill files as secrets.  The generated remote-lawyer skill contains an MCP server JSON object with the MCP server bearer token and the assigned case and role parameters.  Give that file only to the OpenClaw instance assigned to that role.
 
 Run packets can contain case evidence, filings, private lawyer work notes, and process logs.  They should be handled as case material.  The command examples use placeholder environment files and hostnames so the manual can be copied without exposing local credentials or machine names.
 

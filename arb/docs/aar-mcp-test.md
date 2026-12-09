@@ -4,11 +4,11 @@
 
 This plan tests the behavior specified in [AAR MCP Specification](aar-mcp-spec.md).  Tests should exercise the MCP adapter as an HTTP and JSON-RPC process that forwards to AAR service role APIs.  Tests should not depend on OpenClaw, Pi, live model calls, browser tools, or direct Lean calls.
 
-The core boundary is the adapter boundary.  `aar-mcp` owns authentication, session binding, session expiry, stable tool lists, wait normalization, opportunity-id injection, and transport logging.  AAR owns case state, role authorization, phase rules, attempt budgets, evidence validation, and final results.
+The core boundary is the adapter boundary.  `aar mcp` owns authentication, session binding, session expiry, stable tool lists, wait normalization, opportunity-id injection, and transport logging.  AAR owns case state, role authorization, phase rules, attempt budgets, evidence validation, and final results.
 
 ## Test Setups
 
-Use three test setups.  Unit tests should instantiate `mcpServer` with `httptest` and fake AAR HTTP servers.  Process tests should run `.bin/aar-mcp` against fake AAR HTTP servers and communicate over real HTTP.  Service-backed process tests should run `aar service`, `aar-mcp`, and a small AAR case, then drive assignments through MCP JSON-RPC.
+Use three test setups.  Unit tests should instantiate `mcpServer` with `httptest` and fake AAR HTTP servers.  Process tests should run `.bin/aar mcp` against fake AAR HTTP servers and communicate over real HTTP.  Service-backed process tests should run `aar service`, `aar mcp`, and a small AAR case, then drive assignments through MCP JSON-RPC.
 
 Each test should retain useful logs on failure.  Process tests should keep adapter stdout, adapter stderr, fake AAR request logs, JSON-RPC requests, JSON-RPC responses, and the temporary service output directory.  Service tests should also retain the service registry, child stdout and stderr logs, `run.json`, `events.ndjson`, `work-notes.ndjson`, and MCP logs.
 
@@ -23,7 +23,7 @@ Each test should retain useful logs on failure.  Process tests should keep adapt
 | MCP-5 | Unit | Wait normalization | `/wait` responses map to `ready`, `waiting`, `done`, `failed`, and `error` states. |
 | MCP-6 | Unit | Opportunity injection | Mutating lawyer and council calls include the current `opportunity_id`; observer calls do not. |
 | MCP-7 | Unit | AAR error propagation | AAR `ok: false`, non-2xx, and transport failures become structured MCP tool results. |
-| MCP-8 | Process | Startup and health | `.bin/aar-mcp` starts with required bases, serves `/health`, and rejects invalid flags. |
+| MCP-8 | Process | Startup and health | `.bin/aar mcp` starts with required base URL, serves `/health`, and rejects invalid flags. |
 | MCP-9 | Process | Logs | Adapter logs contain session and forwarding metadata without tokens or payloads. |
 | MCP-10 | Service | Lawyer assignment | A plaintiff or defendant can wait, inspect evidence, send notes, and submit a legal act through MCP. |
 | MCP-11 | Service | Observer assignment | An observer can inspect status, case data, events, evidence, and final results without mutating the case. |
@@ -48,7 +48,7 @@ MCP-7 should test tool result shape rather than only HTTP status.  AAR `ok: fals
 
 ## Process Tests
 
-MCP-8 should build `.bin/aar-mcp`, start it with fake Lawyer and Council API base URLs, and poll `/health` until it returns HTTP `204`.  It should assert startup failures for missing required API bases, malformed API base URLs, negative `--session-ttl`, and non-positive cleanup interval when expiry is enabled.  It should assert `GET /mcp` returns HTTP `405` and POST JSON-RPC remains the only request path for active MCP calls.
+MCP-8 should build `.bin/aar mcp`, start it with `--caseapi-base` pointing to a fake AAR HTTP server, and poll `/health` until it returns HTTP `204`.  It should assert startup failures for missing `--caseapi-base`, malformed base URLs, negative `--session-ttl`, and non-positive cleanup interval when expiry is enabled.  It should assert `GET /mcp` returns HTTP `405` and POST JSON-RPC remains the only request path for active MCP calls.
 
 MCP-9 should start the process with known tokens and issue initialize, tools/list, wait, and tool-call requests.  The captured stderr should contain session creation, wait, forwarded tool names, HTTP status, and AAR `ok` values.  The same log must not contain bearer-token values, full tool arguments, evidence content, filing text, vote rationales, or private work notes.
 
@@ -56,7 +56,7 @@ Process tests should avoid fixed sleeps.  They should start the process, poll `/
 
 ## Service Tests
 
-MCP-10 should run `aar service`, `aar-mcp`, and a small case with `council_backend: "councilapi"`.  The test should initialize a plaintiff or defendant MCP session, call `wait_for_opportunity`, inspect the returned prompt and turn, call evidence readers, call `send_work_notes`, and submit a valid `submit_decision`.  It should assert that AAR receives the injected opportunity id and that work notes appear in `work-notes.ndjson` outside the case record.
+MCP-10 should run `aar service`, `aar mcp`, and a small case with `council_backend: "councilapi"`.  The test should initialize a plaintiff or defendant MCP session, call `wait_for_opportunity`, inspect the returned prompt and turn, call evidence readers, call `send_work_notes`, and submit a valid `submit_decision`.  It should assert that AAR receives the injected opportunity id and that work notes appear in `work-notes.ndjson` outside the case record.
 
 MCP-11 should initialize an observer session for the same service-managed case.  It should call `case_status`, `get_case`, `get_turn`, `list_events`, evidence readers, and `get_case_result`.  It should attempt a mutating lawyer or council tool and assert that the call is rejected without changing AAR state.
 

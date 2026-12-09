@@ -29,7 +29,11 @@ def read_rows(path: Path) -> list[tuple[str, str, str, str]]:
 def write_tsv(path: Path, rows: list[tuple[str, str, str, str]]) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerows(rows)
+        for row in rows:
+            fields = list(row)
+            while fields and fields[-1] == "":
+                fields.pop()
+            writer.writerow(fields)
 
 
 def escape_cell(text: str) -> str:
@@ -39,6 +43,7 @@ def escape_cell(text: str) -> str:
 def write_md(path: Path, rows: list[tuple[str, str, str, str]]) -> None:
     with path.open("w", encoding="utf-8") as handle:
         handle.write("# Theorems\n\n")
+        handle.write("This catalog lists source declarations.  The [proof root](../engine/Proofs.lean) determines which modules the `Proofs` build checks.\n\n")
         handle.write("| Theorem | File | Importance | Comment |\n")
         handle.write("|---|---|---|---|\n")
         for theorem, filename, importance, comment in rows:

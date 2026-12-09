@@ -1,28 +1,28 @@
 # Proof Stats
 
-Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.
+Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.  Counts describe source declarations.  The `Proofs` build checks modules imported by `engine/Proofs.lean`.
 
 ## Summary
 
 | Metric | Value |
 |---|---:|
-| Proof files | 63 |
-| Total proofs | 529 |
-| Total lines | 9306 |
-| Total bytes | 378654 |
+| Proof files | 69 |
+| Theorem and lemma declarations | 577 |
+| Total lines | 10385 |
+| Total bytes | 418023 |
 
 ## By Category
 
-| Category | Files | Proofs | Lines | Bytes |
+| Category | Files | Declarations | Lines | Bytes |
 |---|---:|---:|---:|---:|
 | Basics | 5 | 27 | 295 | 12615 |
 | Domain | 3 | 25 | 260 | 11554 |
-| Flow/Invariants | 48 | 407 | 7747 | 312790 |
+| Flow/Invariants | 54 | 455 | 8826 | 352159 |
 | Validation | 7 | 70 | 1004 | 41695 |
 
 ## By File
 
-| Category | File | Proofs | Lines | Bytes |
+| Category | File | Declarations | Lines | Bytes |
 |---|---|---:|---:|---:|
 | Basics | EffectiveLimitBasics.lean | 8 | 106 | 4606 |
 | Basics | LimitBasics.lean | 3 | 36 | 1567 |
@@ -37,6 +37,10 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | AvailableActionsPretrial.lean | 8 | 107 | 5080 |
 | Flow/Invariants | BenchReasoning.lean | 5 | 76 | 2361 |
 | Flow/Invariants | CaseDisposition.lean | 7 | 90 | 3059 |
+| Flow/Invariants | CertificateExamples.lean | 5 | 78 | 2457 |
+| Flow/Invariants | CertificateFacts.lean | 4 | 84 | 2831 |
+| Flow/Invariants | CertificateOutcomeExamples.lean | 22 | 416 | 14264 |
+| Flow/Invariants | CertificateOutcomeFacts.lean | 9 | 263 | 10753 |
 | Flow/Invariants | DecisionConfinement.lean | 12 | 572 | 24805 |
 | Flow/Invariants | DefaultJudgment.lean | 3 | 46 | 1436 |
 | Flow/Invariants | ExecutionConfinement.lean | 1 | 93 | 4256 |
@@ -52,18 +56,20 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | OpportunityClosure.lean | 1 | 142 | 5923 |
 | Flow/Invariants | OpportunityConfinement.lean | 3 | 217 | 9412 |
 | Flow/Invariants | OpportunitySelection.lean | 3 | 152 | 6633 |
-| Flow/Invariants | OrchestrationCore.lean | 10 | 132 | 4747 |
+| Flow/Invariants | OrchestrationCore.lean | 10 | 132 | 4706 |
 | Flow/Invariants | PhaseClaim.lean | 88 | 1111 | 45559 |
 | Flow/Invariants | PhaseCompleteness.lean | 14 | 81 | 3210 |
 | Flow/Invariants | PhaseTransitionPlan.lean | 14 | 58 | 2188 |
 | Flow/Invariants | PostJudgmentMotions.lean | 7 | 97 | 3663 |
 | Flow/Invariants | ProtectiveOrders.lean | 6 | 80 | 3060 |
+| Flow/Invariants | Reachability.lean | 0 | 86 | 2914 |
 | Flow/Invariants | RecentCourtProfiles.lean | 6 | 170 | 7192 |
-| Flow/Invariants | RecentExhibitLimits.lean | 8 | 150 | 5663 |
+| Flow/Invariants | RecentExhibitLimits.lean | 8 | 153 | 5818 |
 | Flow/Invariants | RecentJudgment.lean | 2 | 118 | 3929 |
 | Flow/Invariants | RecentJurySelection.lean | 8 | 353 | 14379 |
-| Flow/Invariants | RecentVerdictDerivation.lean | 6 | 274 | 14497 |
+| Flow/Invariants | RecentVerdictDerivation.lean | 7 | 295 | 15634 |
 | Flow/Invariants | RecentVoirDireLimits.lean | 5 | 157 | 5990 |
+| Flow/Invariants | Replay.lean | 7 | 128 | 4899 |
 | Flow/Invariants | RoleGuardsCritical.lean | 4 | 79 | 2479 |
 | Flow/Invariants | Rule11.lean | 3 | 68 | 2308 |
 | Flow/Invariants | Rule12.lean | 10 | 112 | 4697 |

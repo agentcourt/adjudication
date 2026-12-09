@@ -1,29 +1,29 @@
 # Proof Stats
 
-Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.
+Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.  Counts describe source declarations.  The `Proofs` build checks modules imported by `engine/Proofs.lean`.
 
 ## Summary
 
 | Metric | Value |
 |---|---:|
 | Proof files | 38 |
-| Total proofs | 665 |
-| Total lines | 21297 |
-| Total bytes | 977257 |
+| Theorem and lemma declarations | 667 |
+| Total lines | 21338 |
+| Total bytes | 978576 |
 
 ## By Category
 
-| Category | Files | Proofs | Lines | Bytes |
+| Category | Files | Declarations | Lines | Bytes |
 |---|---:|---:|---:|---:|
 | Execution | 3 | 61 | 3141 | 150965 |
 | Foundations | 3 | 23 | 706 | 25837 |
 | Invariants | 9 | 157 | 4753 | 215897 |
-| Other | 20 | 282 | 7395 | 333702 |
+| Other | 20 | 284 | 7436 | 335021 |
 | Results | 3 | 142 | 5302 | 250856 |
 
 ## By File
 
-| Category | File | Proofs | Lines | Bytes |
+| Category | File | Declarations | Lines | Bytes |
 |---|---|---:|---:|---:|
 | Execution | Deliberation.lean | 6 | 221 | 7627 |
 | Execution | MeritsFlow.lean | 6 | 139 | 5263 |
@@ -40,7 +40,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Invariants | ReachableInvariants.lean | 2 | 77 | 3926 |
 | Invariants | ReachableMaterialLimits.lean | 1 | 56 | 3197 |
 | Invariants | RecordProvenance.lean | 45 | 1105 | 48808 |
-| Other | CertificateFacts.lean | 6 | 218 | 9474 |
+| Other | CertificateFacts.lean | 8 | 259 | 10793 |
 | Other | CertificateSoundness.lean | 8 | 135 | 6559 |
 | Other | DecisionRuleCharacterization.lean | 8 | 230 | 9142 |
 | Other | DecisionRuleFacts.lean | 1 | 78 | 3577 |

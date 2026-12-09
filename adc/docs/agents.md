@@ -10,12 +10,12 @@ MCP is an adapter over the Role API.  OpenClaw lawyers and Pi jurors use MCP bec
 | --- | --- |
 | Plaintiff lawyer | External OpenClaw process through MCP. |
 | Defendant lawyer | External OpenClaw process through MCP. |
-| Juror | External Pi process through MCP when that juror first receives an opportunity. |
+| Juror | Fresh external Pi process through MCP for each juror opportunity. |
 | Judge | Internal direct-model role in the case process. |
 | Clerk | Internal direct-model role in the case process. |
 | Observer | Read-only Role API and MCP role for status and final results. |
 
-`adc run` starts the case process, starts MCP, starts OpenClaw lawyers according to `--auto-lawyers`, and starts a Pi juror process when the juror first appears.  It does not restart a lawyer or juror after process failure.  Lawyer failure fails the case, while juror failure follows the case process's juror dismissal or replacement rule.  A failed deliberating juror is removed from the effective concurrence threshold, and verdict derivation uses the eligible sworn jurors who remain.
+`adc run` starts the case process, starts MCP, starts OpenClaw lawyers according to `--auto-lawyers`, and starts a fresh Pi process for each juror opportunity.  A process that exits before completing its active opportunity causes a participant failure.  Lawyer failure fails the case, while juror failure follows the case process's juror dismissal or replacement rule.  A failed deliberating juror is removed from the effective concurrence threshold, and verdict derivation uses the eligible sworn jurors who remain.
 
 ## Role API
 
@@ -61,7 +61,7 @@ Remote lawyers use the same MCP path.  Start `adc run` with `--auto-lawyers defe
 
 ## Pi Jurors
 
-Pi jurors come from a JSONL request-spec pool.  The runner binds the selected persona text to the juror opportunity prompt, and `adc run` writes each selected juror's Pi configuration from the request spec.  The Pi configuration includes the OpenRouter endpoint, model, provider data, quantization data, output-token setting, and MCP server configuration.  The process starts only when that juror first receives an opportunity.
+Pi jurors come from a JSONL request-spec pool.  The runner binds the selected persona text to the juror opportunity prompt, and `adc run` writes each selected juror's Pi configuration from the request spec.  The Pi configuration includes the OpenRouter endpoint, model, provider data, quantization data, output-token setting, and MCP server configuration.  Each process handles one opportunity.  A later opportunity for the same juror starts a fresh process.
 
 Each Pi process has an output byte cap.  If the process exceeds the cap or exits before completing the active opportunity, `adc run` reports the failure to the case process.  The case process then decides whether the juror can be replaced or dismissed under the current state.
 

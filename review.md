@@ -1,10 +1,59 @@
 # Repository Review
 
+## 2026-11-12
+
+The review covers documentation, command examples, API descriptions, source references, proof coverage, and local tests on `tidy`.  The existing AAR MCP timeout edits remain in place.  The documentation checks cover every tracked Markdown file.  Source comparisons concentrate on the commands, runtimes, engines, build files, and tools those documents describe.
+
+### Implementation Findings
+
+| Priority | Finding | Evidence and consequence |
+| --- | --- | --- |
+| High | MCP credentials grant server-wide access. | [AAR session initialization](arb/runtime/mcp/mcp.go#L346), [ADC sessions](adc/runtime/mcp/mcp.go), and [AARD sessions](arbd/runtime/mcp/mcp.go) take assignment identity from caller-supplied query parameters after checking a shared bearer token.  A token holder can select another valid role or council member.  Per-principal authorization requires an agreed credential design. |
+| High | Protective orders record restrictions without enforcing file access. | [Order handling and role views](adc/engine/Main.lean#L1441) store `allowed_roles` but build public file lists without consulting orders.  [Case-file tools](adc/runtime/runner/local_actions.go#L136) use those lists.  Confidentiality enforcement needs a rule for matching order scope and target to files and every read path. |
+| High | Embedded Pi images omit the runtime's default MCP adapter. | The `pi-rootfs` stages in the [ADC](adc/Dockerfile#L38), [AAR](arb/Dockerfile#L38), and [AARD](arbd/Dockerfile#L38) Dockerfiles install Pi alone.  The runtime passes an adapter path under `/opt/pi-extensions/pi-mcp-adapter/`.  The [shared Pi image](common/pi-container/Dockerfile#L8) installs the adapter at that path.  This is a source-level image mismatch.  Container execution was not retested. |
+| Medium | Fifteen ADC proof modules fail outside the maintained root. | `lake build Proofs` imports 14 of 69 ADC proof files and passes.  An explicit build of the other 55 files fails in the modules listed below.  The failures include old jury statuses, removed names, changed function arguments, and missing imports. |
+| Medium | VMCP converts every log-read failure into empty history. | [Startup recovery](vmcp/Main.lean#L105) catches every `IO.FS.readFile` error and substitutes an empty log.  Permission and I/O errors can therefore start the server from the initial state.  Missing-log handling and read failures need separate behavior. |
+
+The failing ADC modules are `Jury`, `JurySetup`, `JurisdictionScreening`, `PhaseCompleteness`, `RoleGuardsCritical`, `Rule56`, `Rule56WindowBasics`, `PhaseClaim`, `ValidateAdvancePhaseJury`, `StepInvariants`, `ValidateAdvancePhase`, `ValidateHungAndBench`, `ValidateRecordJuryVerdict`, `VoirDire`, and `StepPostconditions`.  All live under `adc/engine/Proofs/` and remain outside the maintained import root.
+
+### Documentation Corrections
+
+The manuals and references now describe the implemented local limits and override format, per-opportunity Pi juror processes, supported MCP command and flags, artifact allowlists, and server-wide MCP authentication.  The examples use supported run commands.  The ADC Makefile's two obsolete pool targets are removed.  AACER distinguishes its implemented CLI from proposed interfaces.  The overview and feature pages separate recorded protective orders and EC2 attestation from unimplemented confidentiality controls.
+
+The Lean guide uses the pinned core Lean dependency set.  The theorem catalogs contain the current declarations and retain existing annotations.  Counts distinguish source declarations from modules checked by a proof build.  VMCP documentation separates implemented arbitration tools from proposed upstream forwarding and recovery features.  The attested runbooks identify their deployment dates and embedded-image mismatch.  The web examples use portable paths and consistent loopback addresses.
+
+Earlier test notes now count seven failures among ten seated council members, including four tool-use 404s.  The two additional failed preflight candidates were never seated.  The earlier `--attorney-model` command and repeated Clerk reporting error are corrected.
+
+### Local Tests
+
+| Test | Result |
+| --- | --- |
+| `go test ./...` | Passed after allowing the test HTTP servers to bind local ports.  The first sandboxed run failed on socket permissions. |
+| ADC, AAR, and AARD Go command builds | Passed. |
+| Maintained ADC, AAR, and AARD `Proofs` targets | Passed under Lean 4.27.0 through `leanrunner`. |
+| ADC modules outside the maintained root | 40 passed, 15 failed. |
+| VMCP package, proof, and compile-time test build | Passed, with one existing unused-variable warning. |
+| VMCP demo and failure-path scripts | Passed. |
+| ADC judge dry runs | 250 fixtures passed, including the 30 hard voir dire fixtures.  These use expected decisions and the rebuilt Lean engine. |
+| AAR and AARD complaint validation | All 29 checked-in complaints passed. |
+| Model-pool input validation and repository audit | Passed. |
+| Model-pool mock run and scoring | 60 responses passed the deterministic checks. |
+| Documentation links and headings | Checked 742 relative links across 361 tracked Markdown files and the new journal.  Heading targets pass.  Four missing file targets are generated signatures and public keys documented by the ADC examples. |
+| Shell examples | All 273 shell blocks passed `bash -n`. |
+| Documentation generators | Regeneration is unchanged, retained annotations match, Python compilation passes, and the shell generator passes syntax checking. |
+| Whitespace | `git diff --check` passes. |
+
+Lean builds used the local runner with its defaults: 4 GiB memory high, 6 GiB maximum, 1 GiB swap, a 100% CPU quota, one job slot, and a 900-second timeout.  These were attached local runs.  The maintained builds and VMCP returned status 0.  The expanded ADC build returned status 1 with Lean diagnostics.
+
+Live model calls, OpenClaw/Pi container runs, provider inventory refreshes, remote-host checks, and EC2 attestations remain represented by their dated run records.  This review performed local source and offline tests.
+
+## 2026-07-28
+
 Review of the `adjudication` repository for stale information, inconsistencies,
 change-history narration in reference documents, and broken links.  Reviewed
 2026-07-28 against commit `1f62a56`; the fixes are on branch `tidy`.
 
-## Method
+### Method
 
 The review covered the 389 tracked Markdown files at the time, the root entry
 documents, the per-system READMEs and manuals, and the generated-versus-committed
@@ -16,7 +65,7 @@ After the changes, `go build ./...` and `go test` over `common`, `adc`, `arb`,
 `arbd`, and `web` pass, `model-pool/tools/audit_eval.py` reports no issues, and
 the link checker reports five remaining links, all explained below.
 
-## Structure
+### Structure
 
 `evals/` held two systems that shared a parent directory and nothing else.  The
 Python tooling that queries the OpenRouter catalog, evaluates provider endpoints,
@@ -41,7 +90,7 @@ requires and which judge failure has consequences, leaving fixtures, scorers, an
 runners to the suite README.  A reader landing in `rules/rule52/` learns what
 Rule 52 is without climbing back up the tree.
 
-## Removed
+### Removed
 
 | Path | Reason |
 | --- | --- |
@@ -54,7 +103,7 @@ Rule 52 is without climbing back up the tree.
 | `model-pool/personas/` (53 files) | Byte-identical to `common/etc/personas/`.  See below. |
 | `common/data/personas/genes.json` | Byte-identical to `model-pool/genes.json`.  See below. |
 
-## Duplicated data
+### Duplicated data
 
 The 53 persona text files existed byte-identical in `common/etc/personas/` and
 `model-pool/personas/`, and both copies were read: the Go runtimes reach the
@@ -73,7 +122,7 @@ to the `common/` path because they used to live elsewhere.  The single copy is
 `model-pool/genes.json`, and `generate-council.py` and `cluster-personas.py` now
 default there.
 
-## Broken links
+### Broken links
 
 Eleven link sites were broken and are fixed.  `evals/README.md` and
 `model-pool/README.md` both indexed `analysis.md`, which the root `.gitignore`
@@ -109,7 +158,7 @@ the model.  My checker matched
 inside the code span; this is a false positive, and my first report of it as a
 defect was wrong.
 
-## Change narration
+### Change narration
 
 Reference documents described changes instead of describing the system.  Each
 fact was correct; the framing dated the sentence, so a later reader could not tell
@@ -137,7 +186,7 @@ already say the raw outputs are not committed.  That disclosure is accurate and
 the per-cycle paths label which local run produced each result.  The data is no
 longer on disk, so it cannot be committed now.
 
-## Documentation gaps
+### Documentation gaps
 
 The `adc` command dispatches fourteen subcommands and `adc/manual.md` documented
 twelve.  The two missing were `adc eval`, the entry point named in eleven eval
@@ -169,7 +218,7 @@ own covering `results/` and `secrets/`.
 default OpenClaw model, which `adc/manual.md` did.  All three runtimes set
 `gpt-5.5` with thinking `low`; all three manuals now say so in the same place.
 
-## Duplicated results
+### Duplicated results
 
 Each judge suite's measured score appeared in four places: its `analysis.md`, the
 "Prompt Iteration" section of its `plan.md`, the "Current Status" table in the
@@ -188,7 +237,7 @@ The fixture counts in that table were checked against the files.  My first draft
 said Rule 47 voir dire had "24 plus a hard set"; it has 60 baseline rows and 30
 hard rows.
 
-## Listen addresses
+### Listen addresses
 
 `adjudication-manage` defaulted to `127.0.0.1:9091` while every other server used
 the `19xxx` block: `19770` and `19780` for arb service and MCP, `19790` and
@@ -196,7 +245,7 @@ the `19xxx` block: `19770` and `19780` for arb service and MCP, `19790` and
 `19990` for the console.  The manage default is now `127.0.0.1:19970`, set in
 `web/manage/config.go` and stated in `web/runbook.md`.
 
-## Checks that passed unchanged
+### Checks that passed unchanged
 
 Go `1.25` in `README.md` matches `go.mod`.  Lean `v4.27.0` matches all four
 `lean-toolchain` files.  The `gpt-5.5` default, the
@@ -207,7 +256,7 @@ their dispatchers.  The attested runner and wrapper script names in the three
 `attested-dev-host.md` files match the files in `adc/tools/`, `arb/tools/`, and
 `arbd/tools/`.  `vmcp/` commits no build output.
 
-## Open
+### Open
 
 `model-pool/config/` holds two saved run records in a directory the README
 documents as committed input.  No tool reads either file.  Both are kept by your
@@ -218,7 +267,7 @@ rather than configuration.
 repository.  The two will drift.  The alternative was a dead link, but the
 duplication is worth knowing about.
 
-## The second pool pipeline
+### The second pool pipeline
 
 `model-pool/` carried two pipelines that did the same job by different means.
 Both picked a diverse set of model-and-persona pairs by sampling completions on

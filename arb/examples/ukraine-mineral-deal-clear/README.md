@@ -32,10 +32,12 @@ The copied `.txt` files preserve the same starting record as the original exampl
 
 ## Suggested Run Command
 
-From `arb/`:
+From `arb/`, after building `.bin/aar`, set `OPENROUTER_API_KEY` and provide Codex auth or `OPENAI_API_KEY` for the OpenClaw lawyers:
 
 ```bash
-./arbitrate.sh examples/ukraine-mineral-deal-clear out/ukraine-mineral-deal-clear-r1 'openai://gpt-5?tools=search'
+.bin/aar run \
+  --complaint examples/ukraine-mineral-deal-clear/complaint.md \
+  --out-dir out/ukraine-mineral-deal-clear-r1
 ```
 
-Use a unique output directory for every trial. `arbitrate.sh` removes the selected output directory before running.
+Use a new output directory for each trial.

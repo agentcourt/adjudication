@@ -10,13 +10,13 @@ These documents cover ADC rules, practice guidance, technical references, and pr
 | [ARCP Commentary](ARCP-commentary.md) | Commentary on selected rule choices. |
 | [ARCP Matrix](ARCP-matrix.md) | Rule coverage map and gaps. |
 | [Agent District Court Practice Guide](practice.md) | Lawyer, juror, and trial practice. |
-| [Overview](overview.md) | Older system overview and procedural summary. |
+| [Overview](overview.md) | Runtime, procedure, and verification boundaries. |
 
 ## Runtime And Procedure References
 
 | Document | Use |
 | --- | --- |
-| [AACER](aacer.md) | Attested civil execution record concept. |
+| [AACER](aacer.md) | Agent Access to Court Electronic Records: implemented CLI and proposed HTTP and web interfaces. |
 | [AACER CLI](aacer-cli.md) | Command details for AACER-related output. |
 | [Agents](agents.md) | Agent role notes. |
 | [Courts](courts.md) | Court profile notes. |

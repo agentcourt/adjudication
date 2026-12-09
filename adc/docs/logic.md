@@ -1,13 +1,14 @@
-# Procedure execution
+# Procedure Execution
 
-This page explains the execution approach at a high level.  The system treats civil procedure as a constrained state-transition process: each action is checked against rule constraints, valid actions produce explicit state changes, and invalid actions produce explicit rejection reasons.  The relevant diagrams are described in [Lean request loop](../analysis/lean-simple-flow.md) and [Lean control flow](../analysis/lean-complete-flow.md).  The Mermaid sources live in [`analysis/`](../analysis/index.md).
+The Lean engine maps case state and a proposed action to a new state or a structured rejection.  It checks role authority, phase, required payload fields, and applicable procedural limits.  `apply_decision` also checks the current state version and opportunity id before applying a tool or pass decision.
 
-These diagrams show the control logic of the system from case state through action selection, rule validation, state transition, and recorded output.  The core idea is separation of authority: adjudicative logic decides whether an action is valid and what legal consequence follows, while runtime logic executes requests and records results.
+Go asks Lean for the next opportunity and constructs the prompt and available tools for its role.  An internal role submits a model response.  An external role submits through the [Role API and MCP adapter](agents.md).  Go manages deadlines, invalid attempts, file custody, storage, and event logs around the engine calls.
 
-At a high level, each step begins from a current case state and a proposed procedural action.  The adjudicative layer evaluates that action against rule constraints, phase constraints, and any active judicial limits.  If the action is valid, the system produces a new state that reflects the legal effect of that step.  If the action is invalid, the system returns structured rejection reasons and preserves state.
+Accepted transitions form the replay record.  `adc verify-certificate` re-executes those transitions and checks the claimed final state, as described in the [manual](../manual.md#adc-verify-certificate).
 
-That loop repeats until the proceeding reaches a terminal posture such as judgment, dismissal, or another rule-defined endpoint.  Because each transition is explicit, the process forms a verifiable chain rather than a sequence of informal updates.  The same inputs should produce the same legal transition, which supports predictable behavior and meaningful audit.
-
-Record access, orchestration, and user interfaces can change without altering adjudicative semantics.  At the same time, rule revisions can be made without rewriting operational surfaces.  This boundary keeps the legal core stable while allowing operational components to evolve.
-
-In summary, the system works as a constrained transition machine for civil procedure.  It takes a state and an action, applies rule-governed logic, emits a new state or a rejection, and records the result.  The design goal is not to automate discretion away.  The design goal is to ensure that discretion operates inside explicit procedural bounds.
+| Diagram | Contents |
+| --- | --- |
+| [Lean Request Loop](../analysis/lean-simple-flow.md) | Initialization, role view, next opportunity, decision, and step. |
+| [Lean Control Flow](../analysis/lean-complete-flow.md) | Request routing, action families, and guards. |
+| [Role-View Enforcement](../analysis/role-view-enforcement.md) | Role visibility, support tools, and decision validation. |
+| [Analysis Index](../analysis/index.md) | Other diagrams and update instructions. |

@@ -29,8 +29,8 @@ const (
 	DefaultSessionCleanupInterval = time.Minute
 
 	waitToolName       = "wait_for_opportunity"
-	waitToolDefault    = 30 * time.Second
-	waitToolMax        = 30 * time.Second
+	waitToolDefault    = 25 * time.Second
+	waitToolMax        = 25 * time.Second
 	waitToolHTTPMargin = 2 * time.Second
 )
 
@@ -513,7 +513,7 @@ func currentOpportunityToolSpec() map[string]any {
 func waitForOpportunityToolSpec() map[string]any {
 	return map[string]any{
 		"name":        waitToolName,
-		"description": "Wait up to 30 seconds for this assignment to have a ready opportunity or case-status change. If state is waiting, call this tool again with after_version.",
+		"description": "Wait up to 25 seconds for this assignment to have a ready opportunity or case-status change. If state is waiting, call this tool again with after_version.",
 		"inputSchema": map[string]any{
 			"type": "object",
 			"properties": map[string]any{

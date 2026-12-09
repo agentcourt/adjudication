@@ -14,6 +14,8 @@ The server prints a startup line with the `/mcp` URL after binding.  Clients and
 
 ## Sessions
 
+The bearer token grants server-wide access.  The caller selects a valid assignment through initialization query parameters.  Role-specific credentials remain an open design question.
+
 An MCP client creates a session by sending JSON-RPC `initialize` to `/mcp` with assignment parameters in the URL query.  Each session binds to one case and one principal.  Later JSON-RPC calls for that session must include the `Mcp-Session-Id` response header returned by initialization.
 
 | URL shape | Assignment |

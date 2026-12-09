@@ -1,7 +1,21 @@
 # Theorems
 
+This catalog lists source declarations.  The [proof root](../engine/Proofs.lean) determines which modules the `Proofs` build checks.
+
 | Theorem | File | Importance | Comment |
 |---|---|---|---|
+| `acceptedReplayCertificate_judgment_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
+| `acceptedReplayCertificate_judgment_outcome_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
+| `acceptedReplayCertificate_juror_failure_hung_jury_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
+| `acceptedReplayCertificate_juror_failure_hung_jury_outcome_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
+| `acceptedReplayCertificate_juror_failure_verdict_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
+| `acceptedReplayCertificate_juror_failure_verdict_outcome_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
+| `acceptedReplayCertificate_reachableFrom` | `Proofs/Replay.lean` |  |  |
+| `acceptedReplayCertificate_status_closed_facts` | `Proofs/CertificateFacts.lean` |  |  |
+| `acceptedReplayCertificate_status_closed_outcome_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
+| `acceptedReplayCertificate_terminal_facts` | `Proofs/CertificateFacts.lean` |  |  |
+| `acceptedReplayCertificate_verdict_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
+| `acceptedReplayCertificate_verdict_outcome_facts` | `Proofs/CertificateOutcomeFacts.lean` |  |  |
 | `allowedPhases_contains_implies_parseTrialPhaseV1_some` | `Proofs/PhaseClaim.lean` | low |  |
 | `allowedPhases_contains_implies_phaseOrder_le_twelve` | `Proofs/StepInvariants.lean` | trivial |  |
 | `allowedPhases_contains_implies_phaseOrder_ne_fallback` | `Proofs/StepInvariants.lean` | trivial |  |
@@ -46,7 +60,7 @@
 | `applyDecision_wrong_role_of_current_opportunity_returns_wrong_role` | `Proofs/DecisionConfinement.lean` | low |  |
 | `applyDecision_wrong_role_returns_wrong_role_code` | `Proofs/ApplyDecision.lean` | low |  |
 | `applyDecision_wrong_role_when_append_last_target_is_current` | `Proofs/OpportunityConfinement.lean` | high | Shows that once selection fixes the current opportunity, every other role is rejected. |
-| `assignOpportunityIds_numbers_actions_sequentially` | `Proofs/OrchestrationCore.lean` | low |  |
+| `assignOpportunityIds_preserves_length` | `Proofs/OrchestrationCore.lean` |  |  |
 | `availableActions_closed_returns_empty` | `Proofs/OrchestrationCore.lean` | low |  |
 | `availableOpportunities_nil_when_case_closed` | `Proofs/OrchestrationCore.lean` | medium | Shows that closure removes the entire opportunity set, not just the selected entry. |
 | `canAdvancePhaseV1_antisymm_true` | `Proofs/PhaseClaim.lean` | low |  |
@@ -87,6 +101,7 @@
 | `cannot_advance_postVerdict_to_deliberation` | `Proofs/PhaseTransitionPlan.lean` | trivial |  |
 | `cannot_advance_trial_to_voirDire` | `Proofs/PhaseTransitionPlan.lean` | trivial |  |
 | `cannot_advance_verdictReturn_to_plaintiffCase` | `Proofs/PhaseTransitionPlan.lean` | trivial |  |
+| `certificateStateOrDefault_ok` | `Proofs/CertificateFacts.lean` |  |  |
 | `checkTransition_closed_false` | `Proofs/StepInvariants.lean` | low |  |
 | `checkTransition_filed_characterization` | `Proofs/StepInvariants.lean` | trivial |  |
 | `checkTransition_filed_not_trial` | `Proofs/StepInvariants.lean` | low |  |
@@ -136,6 +151,7 @@
 | `countAvailableFold_bound` | `Proofs/Jury.lean` | low |  |
 | `countAvailable_le_length` | `Proofs/Jury.lean` | low |  |
 | `countAvailable_swearAvailable_le_length` | `Proofs/Jury.lean` | low |  |
+| `countDisallowedVoirDireQuestionsFrom_counts_rejected_questions_on_sample` | `Proofs/RecentVoirDireLimits.lean` |  |  |
 | `currentOpenOpportunity_defective_filed_case_eq_named_opportunity` | `Proofs/JurisdictionFlow.lean` | low |  |
 | `currentOpenOpportunity_defective_filed_case_selects_judge_dismissal` | `Proofs/JurisdictionFlow.lean` | medium | Shows the actual current opportunity in a defective filed case, not just a candidate list. |
 | `currentOpenOpportunity_none_when_case_closed` | `Proofs/OrchestrationCore.lean` | medium | Shows that closure eliminates the selector result used by the decision boundary. |
@@ -146,8 +162,8 @@
 | `defective_filed_case_dismissal_blocks_later_rule12_decision` | `Proofs/JurisdictionFlow.lean` | medium | Shows that later merits attempts fail once jurisdiction dismissal closes the case. |
 | `defective_filed_case_dismissal_then_stops` | `Proofs/JurisdictionFlow.lean` | medium | Shows the end-to-end filed-case path: jurisdiction dismissal closes the case and stops opportunity generation. |
 | `defective_filed_case_rule12_available_but_not_actionable` | `Proofs/JurisdictionFlow.lean` | low |  |
+| `deriveVerdictFromJurorVotes_adjusts_threshold_after_failed_juror` | `Proofs/RecentVerdictDerivation.lean` |  |  |
 | `deriveVerdictFromJurorVotes_defendant_majority_zeroes_damages` | `Proofs/RecentVerdictDerivation.lean` | medium | Shows that a defense verdict carries zero damages even if some jurors proposed plaintiff-side amounts. |
-| `deriveVerdictFromJurorVotes_adjusts_threshold_after_failed_juror` | `Proofs/RecentVerdictDerivation.lean` | high | Shows that verdict derivation caps the required vote count after a deliberating juror fails. |
 | `deriveVerdictFromJurorVotes_none_when_current_round_vote_missing` | `Proofs/RecentVerdictDerivation.lean` | high | Shows that verdict derivation cannot run until every sworn juror has cast a ballot in the current round. |
 | `deriveVerdictFromJurorVotes_nonstable_split_advances_round` | `Proofs/RecentVerdictDerivation.lean` | medium | Shows that the jury gets another ballot round when the split is still moving and no side has reached the threshold. |
 | `deriveVerdictFromJurorVotes_plaintiff_majority_is_order_invariant_on_sample` | `Proofs/RecentVerdictDerivation.lean` | medium | Checks that vote storage order does not affect the representative plaintiff-majority verdict. |
@@ -177,6 +193,8 @@
 | `empanelSelectedJurors_marks_J4_sworn_on_sample` | `Proofs/RecentJurySelection.lean` | low |  |
 | `empanelSelectedJurors_preserves_identity_projection_on_sample` | `Proofs/RecentJurySelection.lean` | medium | Shows that empanelment preserves juror identity fields, which is the core invariant for the persona-driven jury model. |
 | `enforceMeasuredLimit_error_of_effectiveLimitValue_ok_gt` | `Proofs/LimitBasics.lean` | trivial |  |
+| `enforceMeasuredLimit_exhibits_error_of_no_overrides_gt` | `Proofs/RecentExhibitLimits.lean` |  |  |
+| `enforceMeasuredLimit_exhibits_ok_of_no_overrides` | `Proofs/RecentExhibitLimits.lean` |  |  |
 | `enforceMeasuredLimit_no_overrides_ok_of_policy` | `Proofs/EffectiveLimitBasics.lean` | trivial |  |
 | `enforceMeasuredLimit_ok_implies_attempted_le` | `Proofs/LimitBasics.lean` | trivial |  |
 | `enforceMeasuredLimit_ok_of_effectiveLimitValue_ok` | `Proofs/LimitBasics.lean` | trivial |  |
@@ -230,6 +248,7 @@
 | `nextOpportunity_closed_stops_with_reason` | `Proofs/OrchestrationCore.lean` | low |  |
 | `nextOpportunity_defective_filed_case_selects_judge_dismissal` | `Proofs/JurisdictionFlow.lean` | medium | Shows that the selector prioritizes the judge's jurisdiction duty in a defective filed case. |
 | `nextOpportunity_defective_filed_case_without_judge_dismissal_selects_rule12` | `Proofs/JurisdictionFlow.lean` | low |  |
+| `nextOpportunity_hung_jury_post_verdict_closes_case` | `Proofs/RecentJudgment.lean` |  |  |
 | `nextOpportunity_internationalClaw_filed_case_selects_defendant_rule12` | `Proofs/RecentCourtProfiles.lean` | high | Shows the operational effect of the Claw profile in the live opportunity stream: defendant Rule 12 remains, but jurisdiction dismissal disappears. |
 | `nextOpportunity_of_available_append_last_if_no_passes` | `Proofs/OpportunitySelection.lean` | low |  |
 | `nextOpportunity_opportunity_eq_currentOpenOpportunity` | `Proofs/OrchestrationCore.lean` | medium | Connects the public next-opportunity API to the underlying selector. |
@@ -277,6 +296,7 @@
 | `parseVerdictSide_defendant` | `Proofs/PhaseClaim.lean` | low |  |
 | `parseVerdictSide_plaintiff` | `Proofs/PhaseClaim.lean` | low |  |
 | `parseVerdictSide_some_implies_token` | `Proofs/PhaseClaim.lean` | low |  |
+| `passing_last_voir_dire_question_still_leaves_next_opportunity` | `Proofs/RecentJurySelection.lean` |  |  |
 | `phaseAllowsActionV1_chargeConference_false` | `Proofs/PhaseCompleteness.lean` | low |  |
 | `phaseAllowsActionV1_closings_true_iff` | `Proofs/PhaseCompleteness.lean` | low |  |
 | `phaseAllowsActionV1_defenseCase_true_iff` | `Proofs/PhaseCompleteness.lean` | low |  |
@@ -300,6 +320,10 @@
 | `phaseAllowsActionV1_verdict_only_verdictReturn` | `Proofs/PhaseClaim.lean` | low |  |
 | `phaseAllowsActionV1_verdict_true_iff_verdictReturn` | `Proofs/PhaseClaim.lean` | low |  |
 | `phaseAllowsActionV1_voirDire_false` | `Proofs/PhaseCompleteness.lean` | low |  |
+| `plaintiff_evidence_exposes_offer_or_rest_below_limit` | `Proofs/RecentExhibitLimits.lean` |  |  |
+| `plaintiff_evidence_exposes_rest_only_at_limit` | `Proofs/RecentExhibitLimits.lean` |  |  |
+| `plaintiff_evidence_removes_offer_at_limit` | `Proofs/RecentExhibitLimits.lean` |  |  |
+| `policyLimitValue_exhibits_eq_max` | `Proofs/RecentExhibitLimits.lean` |  |  |
 | `postJudgmentCandidates_offers_resolve_rule59_when_pending` | `Proofs/AvailableActionsPostJudgment.lean` | low |  |
 | `postJudgmentCandidates_offers_rule59_when_missing` | `Proofs/AvailableActionsPostJudgment.lean` | low |  |
 | `postJudgmentCandidates_offers_rule60_default_judgment_track` | `Proofs/AvailableActionsPostJudgment.lean` | low |  |
@@ -312,11 +336,44 @@
 | `recordOpportunityPassFor_rule56_closes_window` | `Proofs/Rule56WindowBasics.lean` | low |  |
 | `reopenRule56Windows_clears_party` | `Proofs/Rule56WindowBasics.lean` | trivial |  |
 | `reopenRule56Windows_restores_eligibility` | `Proofs/Rule56Eligibility.lean` | medium | Shows that reopening the Rule 56 window restores eligibility when the ordinary prerequisites still hold. |
+| `replayCertificate_success_components` | `Proofs/Replay.lean` |  |  |
+| `replayCertificate_success_reachableFrom` | `Proofs/Replay.lean` |  |  |
+| `replayReachableFrom_replayTransitions_exists` | `Proofs/Replay.lean` |  |  |
+| `replayTransitions_concat_ok` | `Proofs/Replay.lean` |  |  |
+| `replayTransitions_success_reachableFrom` | `Proofs/Replay.lean` |  |  |
+| `replayTransitions_success_reachableFrom_of_base` | `Proofs/Replay.lean` |  |  |
 | `rule12GroundSummary_internationalClaw_omits_subject_matter_jurisdiction` | `Proofs/RecentCourtProfiles.lean` | low |  |
 | `rule56WindowEligible_false_when_window_closed` | `Proofs/Rule56Eligibility.lean` | low |  |
 | `rule56WindowEligible_true_when_prerequisites_hold` | `Proofs/Rule56Eligibility.lean` | medium | Captures the exact objective prerequisites for Rule 56 eligibility. |
 | `rule56_pass_persists_until_amended_complaint` | `Proofs/Rule56Lifecycle.lean` | medium | Shows that Rule 56 window closure persists across unrelated pretrial activity and reopens only on amendment. |
 | `rule60GroundHasOneYearLimit_true_iff` | `Proofs/RuleWindows.lean` | trivial |  |
+| `sample_closed_certificate_facts` | `Proofs/CertificateExamples.lean` |  |  |
+| `sample_closed_certificate_replay` | `Proofs/CertificateExamples.lean` |  |  |
+| `sample_closed_certificate_replay_bool` | `Proofs/CertificateExamples.lean` |  |  |
+| `sample_closed_certificate_status` | `Proofs/CertificateExamples.lean` |  |  |
+| `sample_closed_certificate_terminal` | `Proofs/CertificateExamples.lean` |  |  |
+| `sample_judgment_certificate_accounted` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_judgment_certificate_facts` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_judgment_certificate_outcome_facts` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_judgment_certificate_replay` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_judgment_certificate_replay_bool` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_certificate_accounted` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_certificate_facts` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_certificate_outcome_facts` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_certificate_replay` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_certificate_replay_bool` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_certificate_transition_recorded` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_hung_jury_certificate_accounted` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_hung_jury_certificate_facts` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_hung_jury_certificate_outcome_facts` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_hung_jury_certificate_replay` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_hung_jury_certificate_replay_bool` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_juror_timeout_hung_jury_certificate_transition_recorded` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_verdict_certificate_accounted` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_verdict_certificate_facts` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_verdict_certificate_outcome_facts` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_verdict_certificate_replay` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
+| `sample_verdict_certificate_replay_bool` | `Proofs/CertificateOutcomeExamples.lean` |  |  |
 | `selectLowestPriorityOpportunity_append_last_if_strictly_lower` | `Proofs/OpportunitySelection.lean` | low |  |
 | `selectLowestPriorityOpportunity_empty_none` | `Proofs/OrchestrationCore.lean` | low |  |
 | `selectLowestPriorityOpportunity_prefers_lower_priority_value` | `Proofs/OrchestrationCore.lean` | low |  |
@@ -349,6 +406,7 @@
 | `step_decide_rule56_records_order` | `Proofs/Rule56.lean` | low |  |
 | `step_decide_rule56_rejects_invalid_disposition` | `Proofs/Rule56.lean` | low |  |
 | `step_decide_rule56_requires_prior_motion` | `Proofs/Rule56.lean` | low |  |
+| `step_decide_voir_dire_question_disallowed_increments_count_and_stores_reason_on_sample` | `Proofs/RecentVoirDireLimits.lean` |  |  |
 | `step_declare_hung_jury_rejects_non_foreperson_role` | `Proofs/RoleGuardsCritical.lean` | low |  |
 | `step_deliver_jury_instructions_records_docket` | `Proofs/JuryInstructions.lean` | low |  |
 | `step_deliver_jury_instructions_requires_settlement` | `Proofs/JuryInstructions.lean` | low |  |
@@ -400,11 +458,14 @@
 | `step_lift_stay_requires_existing_stay` | `Proofs/Stays.lean` | low |  |
 | `step_lift_stay_requires_in_order_resolution` | `Proofs/Stays.lean` | low |  |
 | `step_make_rule68_rejects_invalid_offeree` | `Proofs/Rule68.lean` | low |  |
+| `step_offer_exhibit_increments_count_within_limit_on_sample` | `Proofs/RecentExhibitLimits.lean` |  |  |
+| `step_offer_exhibit_rejects_when_limit_reached_on_sample` | `Proofs/RecentExhibitLimits.lean` |  |  |
 | `step_order_discretionary_stay_records_docket` | `Proofs/Stays.lean` | low |  |
 | `step_peremptory_strike_marks_struck` | `Proofs/VoirDire.lean` | low |  |
 | `step_post_supersedeas_bond_records_docket` | `Proofs/Stays.lean` | low |  |
 | `step_propose_jury_instruction_requires_charge_conference` | `Proofs/JuryInstructions.lean` | low |  |
 | `step_record_jury_verdict_rejects_non_foreperson_role` | `Proofs/RoleGuardsCritical.lean` | low |  |
+| `step_record_voir_dire_question_rejects_when_disallow_limit_reached_on_sample` | `Proofs/RecentVoirDireLimits.lean` |  |  |
 | `step_record_voir_dire_rejects_unknown_juror` | `Proofs/VoirDire.lean` | low |  |
 | `step_record_voir_dire_requires_trial_status` | `Proofs/VoirDire.lean` | low |  |
 | `step_record_voir_dire_requires_voir_dire_phase` | `Proofs/VoirDire.lean` | low |  |
@@ -441,6 +502,7 @@
 | `swearAvailableLoop_zero` | `Proofs/Jury.lean` | low |  |
 | `swearAvailable_length` | `Proofs/Jury.lean` | low |  |
 | `swearAvailable_zero` | `Proofs/Jury.lean` | low |  |
+| `terminalClosedAccounted_of_status_closed` | `Proofs/CertificateFacts.lean` |  |  |
 | `tool_execution_closing_case_blocks_followup_decisions` | `Proofs/ExecutionConfinement.lean` | high | Shows that a closing execution seals the engine against later decisions. |
 | `updateCase_preserves_court_name` | `Proofs/StateNonInterference.lean` | low |  |
 | `updateCase_preserves_policy` | `Proofs/StateNonInterference.lean` | low |  |
@@ -517,3 +579,5 @@
 | `validateTrialActionPhase_ok` | `Proofs/ValidateTrialActionPhase.lean` | low |  |
 | `validateTrialActionPhase_ok_implies_gate_true` | `Proofs/ValidateTrialActionPhase.lean` | low |  |
 | `validateTrialActionPhase_ok_implies_phase_parse_success` | `Proofs/ValidateTrialActionPhase.lean` | low |  |
+| `voir_dire_opportunities_leave_defendant_question_below_its_disallow_limit_on_sample` | `Proofs/RecentVoirDireLimits.lean` |  |  |
+| `voir_dire_opportunities_remove_plaintiff_question_after_disallow_limit_on_sample` | `Proofs/RecentVoirDireLimits.lean` |  |  |

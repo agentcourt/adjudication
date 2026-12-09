@@ -1,25 +1,21 @@
 # AACER
 
 AACER stands for Agent Access to Court Electronic Records.  AACER is inspired by [PACER (Public Access to Court Electronic Records)](https://pacer.uscourts.gov/).
-AACER provides read access to court records through three interfaces: a JSON/HTTP API, a command-line API, and a web site.
+The implemented interface is `adc pacer`, which reads a run's SQLite database and lists docket entries and filings or fetches one document by id.  The [CLI guide](aacer-cli.md) documents its flags and response fields.
 
-AACER is read-only.  Its purpose is to make court records easy to discover, review, and retrieve without exposing write paths into case state.
+## Interfaces
 
-## Goals and benefits
-
-AACER serves three goals.  First, it provides one consistent way to access court records across machine and human interfaces.  Second, it provides a stable document model for automation, review, and audit.  Third, it preserves strict separation between record access and adjudication.
-
-The benefits are practical.  Integrations can consume records through structured JSON responses.  Operators can use command-line tools for scripted workflows.  End users can browse records through a web interface with the same core data model.
-
-## Interface overview
-
-AACER supports three access patterns.  The JSON/HTTP API supports programmatic listing and retrieval.  The command-line API supports operational scripting and inspection.  The web site supports direct, human-oriented document browsing.  All three interfaces expose the same basic workflow: identify a case, list documents, then retrieve the selected document.
-
-For command-line details, see the [AACER CLI Guide](aacer-cli.md).
+| Interface | Status |
+| --- | --- |
+| `adc pacer` | Implemented record listing and retrieval from `run.db`. |
+| Dedicated AACER HTTP API | Proposed. |
+| Dedicated AACER website | Proposed. |
+| ADC service artifact and evidence routes | Implemented access to selected run files and evidence, described in the [manual](../manual.md#service-api). |
+| Shared web servers | Implemented service console and run reports, described in the [web runbook](../../web/runbook.md). |
 
 ## Example docket
 
-This table is a reduced and simplified presentation of the docket from the checked-in [Example 1](../examples/ex1/README.md).  It omits many entries and shortens long descriptions for clarity.  The full record remains in the example evidence.
+This illustrative docket follows [Example 1](../examples/ex1/README.md).  Its numbering and outcomes describe one possible run.  A generated run database provides the document ids and docket entries for that run.
 
 | No. | Docket entry | Short description |
 |---:|---|---|

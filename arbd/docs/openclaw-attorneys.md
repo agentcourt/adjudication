@@ -9,10 +9,11 @@ This note describes the `arbd` side of OpenClaw-backed plaintiff and defendant l
 OpenClaw authentication can use either `OPENAI_API_KEY` or a Codex `auth.json` file.  The preferred local form uses `--openclaw-auth codex --openclaw-codex-auth PATH`, because that lets the container use the same OpenAI subscription credentials used by Codex.  The lawyer model and thinking settings come from the `aard run` flags unless the caller leaves them at their defaults.
 
 ```bash
-.bin/aard run ex1 \
+.bin/aard run \
   --openclaw-auth codex \
   --openclaw-codex-auth PATH/TO/auth.json \
-  --council-pool pool.jsonl
+  --council-pool "$(pwd)/../common/data/personas/pool.jsonl" \
+  ex1
 ```
 
 ## Remote Lawyers

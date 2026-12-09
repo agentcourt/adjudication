@@ -21,12 +21,12 @@ The current matrix marks 95 rules or rule groups.  Coverage is uneven and still 
 
 | Status | Count |
 |---|---:|
-| Done | 16 |
-| Partial | 24 |
-| Gap | 51 |
+| Done | 17 |
+| Partial | 27 |
+| Gap | 47 |
 | Abrogated | 4 |
 
-Most open work remains in discovery depth, deposition stack, jury-instruction workflows, and post-judgment procedural detail.
+Open work includes discovery depth, depositions, protective-order access enforcement, and post-judgment remedies.
 
 | Rule | Status | Roadmap | Implementation notes |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 48 | Done |  | Jury configuration, verdict votes, failed-juror threshold adjustment, polling, hung declaration. |
 | 49 | Partial | Soon | General verdict with interrogatories action exists; full Rule 49 practice is limited. |
 | 50 | Gap | Later | JMOL/new-trial conditional structure not modeled. |
-| 51 | Gap | Soon | Jury instruction/objection package not modeled. |
+| 51 | Done |  | Party proposals and objections, judicial settlement, and delivery of jury instructions. |
 | 52 | Partial | Soon | Bench findings/conclusions/opinion exist; full Rule 52 practice is limited. |
 | 53 | Gap | TBD | Masters not modeled. |
 | 54 | Partial | Later | Judgment evidence exist; costs/multi-claim judgment details are limited. |
@@ -97,14 +97,14 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 59 | Partial | Later | Motion filing and timeliness validation exist; full adjudication/remedy logic is limited. |
 | 60 | Partial | Later | Motion filing/timeliness and resolution path exist; full doctrinal detail is limited. |
 | 61 | Gap | TBD | Harmless-error doctrine not modeled. |
-| 62 | Gap | Later | Stay pending enforcement not modeled. |
+| 62 | Partial | Later | Supersedeas-bond records, discretionary stay orders, and ordered lifting exist.  Bond adequacy and the full enforcement regime remain incomplete. |
 | 63 | Gap | TBD | Judge inability/substitution procedure not modeled. |
 | 64 | Gap | TBD | Seizure remedies not modeled. |
 | 65 | Gap | TBD | Injunction/TRO procedures not modeled. |
 | 65.1 | Gap | TBD | Surety proceedings not modeled. |
 | 66 | Gap | TBD | Receivers not modeled. |
 | 67 | Gap | TBD | Deposit into court not modeled. |
-| 68 | Gap | TBD | Offer-of-judgment procedure not modeled. |
+| 68 | Partial | Later | Offers, acceptance, expiry, and cost-shift evaluation exist.  The model uses recorded dates and amounts. |
 | 69 | Gap | TBD | Execution procedure not modeled. |
 | 70 | Gap | TBD | Specific-act enforcement not modeled. |
 | 71 | Gap | TBD | Nonparty enforcement not modeled. |
@@ -119,7 +119,7 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 79 | Done |  | Docket/record persistence plus PACER-style listing/fetch. |
 | 80 | Partial | Later | Transcript generation exists; evidentiary Rule 80 framing is limited. |
 | 81 | Gap | TBD | Special applicability/removal treatment not modeled. |
-| 82 | Gap | TBD | Jurisdiction/venue boundaries not modeled. |
+| 82 | Partial | Later | Court profiles control subject-matter screening and jurisdiction dismissal.  Venue procedure remains unimplemented. |
 | 83 | Done |  | Local-rule limits and judge overrides. |
 | 84 | Abrogated |  | Matches FRCP status. |
 | 85 | Partial |  | Title present as normative text; no executable behavior. |
@@ -128,12 +128,11 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 
 ## Priority gaps for ARCP fidelity
 
-High-value missing areas for near-term ARCP completeness:
+Remaining areas for ARCP coverage:
 
-1. Rule 51 jury-instruction workflow.
-2. Rule 26(e) supplementation and integration with Rule 37 consequences.
-3. Protective-order enforcement in discovery/PACER visibility.
-4. Deposition stack (Rules 30-32) if discovery realism is a near-term goal.
+1. Rule 26(e) supplementation and integration with Rule 37 consequences.
+2. Protective-order enforcement in case-file and record visibility.
+3. Deposition procedures under Rules 30 through 32.
 
 ## References
 

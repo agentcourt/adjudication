@@ -239,6 +239,23 @@ func TestMCPProcessLawyerAndObserverAPI(t *testing.T) {
 	}
 }
 
+func TestWaitToolTimeoutLeavesClientMargin(t *testing.T) {
+	got, err := waitToolTimeout(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != 25*time.Second {
+		t.Fatalf("default wait = %s", got)
+	}
+	got, err = waitToolTimeout(30000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != 25*time.Second {
+		t.Fatalf("capped wait = %s", got)
+	}
+}
+
 func TestMCPProcessCouncilAPIAndErrorResults(t *testing.T) {
 	fake := newFakeAARServer(t, "service-token")
 	defer fake.Close()

@@ -1,8 +1,16 @@
 # AARD Docker Image Runbook
 
+## Source And Deployment Status
+
+The deployment paths, AMI id, PCR values, and recorded successful runs below describe the June and July 2026 setup.  This review checked the local source on 2026-11-12.  The live host, AMI registration, S3 objects, and provider endpoints require separate checks.
+
+The current `pi-rootfs` build stage installs Pi but omits the MCP adapter required by the runtime default `/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter`.  The shared [Pi image](../common/pi-container/README.md) installs that adapter.  Image parity remains an open implementation issue before validating this source revision through the embedded Pi path.
+
+The Dockerfile clones `ADJUDICATION_REPO` at `ADJUDICATION_REF`, whose default is `arbattest`.  A build of another published branch needs an explicit `--build-arg ADJUDICATION_REF=BRANCH`.
+
 ## Scope
 
-This runbook covers the AARD base image from `arbd/Dockerfile`, the AARD attested workload image from `arbd/Dockerfile.glue`, and the attested exec run launched by `tools/run-aard.sh`.  The base image contains the compiled `aard` and `aarengine` binaries, the `adjudication` source tree, the Docker CLI, and an embedded Pi council root filesystem.  The attested workload image adds AWS CLI, `nitro-tpm-attest`, the TSS runtime libraries, and `attest/exec-container-entrypoint.sh`.
+This runbook covers the AARD base image from `arbd/Dockerfile`, the AARD attested workload image from `arbd/Dockerfile.glue`, and the attested exec run launched by `tools/run-aard.sh`.  The base image contains the compiled `aard` and `aardengine` binaries, the `adjudication` source tree, the Docker CLI, and an embedded Pi council root filesystem.  The attested workload image adds AWS CLI, `nitro-tpm-attest`, the TSS runtime libraries, and `attest/exec-container-entrypoint.sh`.
 
 The attested path supports two AARD input modes.  Example mode runs a checked-in directory under `arbd/examples/<name>` selected by `AARD_EXAMPLE`; when the variable is absent, both `run-aard.sh` and the exec container entrypoint use `ex1`.  Case-packet mode runs a local complaint and optional case files by packaging them into `case.tar.gz` and `case-packet.json`, uploading those objects under `INPUT_PREFIX`, and passing the extracted complaint path to `aard run`.
 
@@ -12,7 +20,7 @@ The exec input schema always reads `auth.json` and `keys.sh` from `INPUT_PREFIX`
 
 | Item | Location | Role |
 | --- | --- | --- |
-| AARD base image | `adjudication/arbd/Dockerfile` | Builds `aard`, `aarengine`, Docker CLI support, and the embedded Pi council root filesystem. |
+| AARD base image | `adjudication/arbd/Dockerfile` | Builds `aard`, `aardengine`, Docker CLI support, and the embedded Pi council root filesystem. |
 | Attested workload image | `adjudication/arbd/Dockerfile.glue` | Adds AWS CLI, `nitro-tpm-attest`, TSS libraries, and the S3 artifact flow. |
 | Exec container entrypoint | `adjudication/arbd/attest/exec-container-entrypoint.sh` | Runs the selected AARD input, archives output, writes the manifest, obtains the TPM attestation, and uploads artifacts to S3. |
 | Exec launcher | `attest/exec.sh` | Starts the Docker-enabled exec AMI with user-data from a script. |
@@ -23,7 +31,7 @@ The exec input schema always reads `auth.json` and `keys.sh` from `INPUT_PREFIX`
 | Dev source checkout | `/home/ec2-user/adjudication-build-2361886` on `dev` | Source tree used for Docker builds on `dev`. |
 | Dev launcher directory | `/home/ec2-user/attest` on `dev` | Runtime directory for `exec.sh`, `run-aard.sh`, and helper scripts.  This directory is not the source-control checkout. |
 
-Use the `arbattest` branch in both `jsmorph/adjudication` and `jsmorph/attest`.  The current Docker-enabled exec AMI is `ami-011f957fe91cf7b81` in `us-east-2`.  Its expected PCR values are listed in the verification section and must be replaced when the exec AMI is rebuilt.
+Use the `arbattest` branch in both `jsmorph/adjudication` and `jsmorph/attest`.  The recorded Docker-enabled exec AMI is `ami-011f957fe91cf7b81` in `us-east-2`.  Its expected PCR values are listed in the verification section and must be replaced when the exec AMI is rebuilt.
 
 ## Dev Host And AWS Requirements
 

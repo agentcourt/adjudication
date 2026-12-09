@@ -1,266 +1,64 @@
 # Local Rules Limits Guide
 
-This document proposes court-configurable procedural limits for this system.  The goal is disciplined proceedings, predictable resource use, and fair opportunity to be heard without turning limits into an arbitrary barrier to merits adjudication.
+ADC stores procedural limits in the scenario's `policy` object.  The Lean `CourtPolicy` type supplies defaults, and judge actions can record case-specific overrides for supported keys.  Runtime deadlines, response-size limits, and invalid-attempt budgets are separate settings recorded in `runtime.json`.
 
-The frame is FRCP-compatible local practice.  FRCP Rule 83 supports local rules and case-specific orders.  The system should treat limits as configurable local rules applied per case, with transparent waivers and explicit judicial overrides.
+## Implemented Procedural Limits
 
-## Design principles
+These defaults come from `CourtPolicy` in [the engine](../engine/Main.lean).  A scenario or command can supply other values.  `policyLimitValue` maps each override key to its policy field, and `enforceMeasuredLimit` rejects a measured value above the effective limit.
 
-Limits should preserve adversarial fairness and reduce procedural noise.  They should not pre-decide merits.  A good limit reduces abuse while still letting parties develop a complete record for dispositive motions and trial.
+| Override key | Policy field | Default |
+| --- | --- | ---: |
+| `text.opening_chars_per_side` | `max_opening_chars` | 6,000 |
+| `text.trial_theory_chars_per_side` | `max_trial_theory_chars` | 4,000 |
+| `text.closing_chars_per_side` | `max_closing_chars` | 8,000 |
+| `trial.exhibits_offered_per_side` | `max_exhibits_per_side` | 20 |
+| `motions.dispositive_motions_per_side_pretrial` | `max_dispositive_motions_per_side_pretrial` | 2 |
+| `discovery.interrogatories_per_set` | `max_interrogatories_per_set` | 5 |
+| `discovery.interrogatory_sets_per_side` | `max_interrogatory_sets_per_side` | 2 |
+| `discovery.rfp_requests_per_set` | `max_rfp_requests_per_set` | 40 |
+| `discovery.rfp_sets_per_side` | `max_rfp_sets_per_side` | 2 |
+| `discovery.rfa_requests_per_set` | `max_rfa_requests_per_set` | 40 |
+| `discovery.rfa_sets_per_side` | `max_rfa_sets_per_side` | 2 |
+| `discovery.response_deadline_days` | `max_discovery_response_deadline_days` | 30 |
+| `text.rule12_summary_chars` | `max_rule12_summary_chars` | 5,000 |
+| `text.rule56_summary_chars` | `max_rule56_summary_chars` | 10,000 |
+| `text.rule56_reply_chars` | `max_rule56_reply_chars` | 4,000 |
+| `reports.per_side_count` | `max_technical_reports_per_side` | 3 |
+| `reports.summary_chars_per_report` | `max_technical_report_summary_chars` | 5,000 |
 
-Limits should be explicit, machine-checkable, and visible to all parties at case start or by later court order.  Every enforcement action should generate a traceable rule citation and a concrete violation reason.
+Opening, trial-theory, closing, motion, reply, and report-summary checks measure Lean string length.  Exhibit and report counts accumulate by side.  Discovery checks constrain set counts and request counts.  Response deadline checks compare recorded service and response dates when those dates are present.  These dates belong to the simulated proceeding.
 
-Limits should distinguish hard caps from default caps.  Hard caps are strict unless modified by order.  Default caps can be exceeded by leave of court.  This is closer to actual local practice and reduces needless sanctions disputes.
+Jury size, concurrence, voir dire questions, challenges, deliberation rounds, and support-tool calls have additional policy fields.  The [manual](../manual.md#jury-configuration) documents jury configuration, and `CourtPolicy` lists the complete schema.
 
-## Limit taxonomy
+## Overrides
 
-| Category | What is constrained | Typical risk addressed |
-|---|---|---|
-| Text volume | word, character, or page limits | prolix briefing, prompt stuffing, latency/cost spikes |
-| Filing counts | motions, requests, objections, amendments | serial motion practice, harassment, docket clutter |
-| Evidence volume | number and size of exhibits/files | document dumps, low-signal records |
-| Discovery volume | interrogatories, RFPs, RFAs, disclosures | disproportional discovery burden |
-| Timing | deadlines, response windows, extension caps | delay tactics, deadline games |
-| Hearing/trial cadence | opening/closing duration, witness/exhibit slots | runaway trial phases |
-| Retry behavior | repeated rejected tool calls or invalid filings | denial-of-service style loops |
-
-## Recommended first-wave limits
-
-These are the highest-value limits for this codebase now.  They map directly to flows already implemented.
-
-| Area | Limit | Recommended default | Type |
-|---|---|---|---|
-| Opening statement | max chars per side | 6,000 | hard cap |
-| Closing argument | max chars per side | 8,000 | hard cap |
-| Trial theory statement | max chars per side | 4,000 | hard cap |
-| Rule 12 motion summary | max chars | 6,000 | default cap |
-| Rule 56 motion summary + SUMF text | max chars | 10,000 | default cap |
-| Rule 12/56 replies | max chars | 4,000 | default cap |
-| Motions per side, per phase | count | 1 dispositive motion track unless leave granted | default cap |
-| Interrogatories per set | count | 25 | hard cap |
-| RFP requests per set | count | 40 | default cap |
-| RFA requests per set | count | 40 | default cap |
-| Evidence exhibits per side at trial | count | 40 | default cap |
-| Uploaded file size | bytes per file | 25 MB | hard cap |
-| Total produced file volume | bytes per side | 500 MB | default cap |
-| Trial objections per side per phase | count | 30 | default cap |
-| Invalid action retries in a turn | count | 2 | hard cap |
-
-The numeric defaults should be treated as starting points, not doctrine.  They are intended to keep live runs tractable while preserving realistic litigation behavior.
-
-## Discovery-specific limits
-
-Discovery is where proportionality failures appear first.  Interrogatories already have a well-known federal baseline, so a hard cap at 25 is a natural anchor.  RFP and RFA counts should be defaults with judicial adjustment, because complex commercial cases legitimately exceed simple fixed numbers.
-
-Initial disclosures should enforce completeness fields rather than volume limits.  The higher-value control is required structure: witness list, document categories, damages computation summary, and insurance disclosure marker if applicable.
-
-Requests and responses should enforce one-to-one cardinality where required.  If a set has N requests, the response set should have N response slots, with each slot designated as admit, deny, produce, object, or partially comply where applicable.
-
-## Motion practice limits
-
-A single dispositive-motion track per side before trial should be the default.  Serial Rule 12 or Rule 56 filings without changed circumstances are usually abusive in this environment and create low-signal churn.
-
-If a party seeks additional motions, the court should require a leave motion with a narrow statement of new basis.  The leave decision should be explicit and docketed so later enforcement is deterministic.
-
-For Rule 11, limit repeated safe-harbor notices on the same target filing without new grounds.  This prevents harassment cycles while preserving legitimate sanctions practice.
-
-## Trial-phase limits
-
-Trial needs limits that preserve courtroom sequence integrity.  The useful limits are per-side statement length, exhibit count, and objection count, plus strict phase gating.  Counting limits should reset by phase only where that matches real procedure.
-
-Jury-facing content should remain concise and structured.  Length limits on closings and trial theories are practical controls against non-merits verbosity.  They also support consistent juror role prompts and transcript quality.
-
-## Timing and deadline limits
-
-Timing limits should be represented as explicit intervals in case policy, not implicit by runtime clock behavior.  The system should validate deadlines using recorded filing timestamps and policy windows.
-
-The timing controls worth defining are response windows for Rule 12 oppositions and replies, response windows for Rule 56 oppositions and replies, discovery response windows, and a per-side cap on extension requests.  Extension requests should require reason text and either a consent flag or a judicial decision.
-
-A practical model is one stipulated extension per item up to a short cap, with further extensions requiring judicial findings.  This mirrors ordinary scheduling-order practice while keeping automation deterministic.
-
-## Sanctions and consequences model
-
-Limit violations should not default to immediate merits-preclusive sanctions.  Start with graduated consequences.
-
-| Violation severity | Typical response |
-|---|---|
-| Minor first violation | reject filing/action with reason; allow corrected resubmission |
-| Repeated technical violation | strike noncompliant filing and require leave to refile |
-| Repeated bad-faith violation | monetary or procedural sanction per judge order |
-| Phase integrity violation | reject action; preserve phase state unchanged |
-
-Every enforcement should record: violated rule id, measured value, allowed value, actor, timestamp, and remedy applied.
-
-## Waivers, stipulations, and judge overrides
-
-Local-rule limits need explicit escape valves.  Parties should be able to stipulate to certain extensions or count increases where court approval is not mandatory.  The judge should be able to override any limit by order, with optional one-time or case-wide scope.
-
-Overrides must be data, not hidden behavior.  A limit change should be represented as a docketed policy amendment that states old value, new value, reason, scope, and effective interval.
-
-## Anti-gaming controls
-
-Without anti-gaming controls, numeric limits can be bypassed by fragmentation tactics.  The system should define anti-fragmentation semantics before implementation.
-
-A filing should count by substantive unit, not by transport chunk.  Multiple filings within a short window that are materially one brief should be merge-counted unless the court orders otherwise.  Likewise, duplicate exhibits with minor renaming should count once for quota purposes unless there is a valid evidentiary reason.
-
-## Observability and audit requirements
-
-Limit enforcement is only credible if observable.  The system should emit structured events for every accepted, rejected, and overridden limit check.
-
-At minimum, logs and case state should allow a reviewer to answer: which rule applied, what value was measured, why it passed or failed, and who authorized any deviation.
-
-## Suggested implementation order
-
-| Stage | Scope | Why this order |
-|---|---|---|
-| Stage 1 | text-length limits for trial statements and dispositive filings | lowest complexity, immediate quality gain |
-| Stage 2 | discovery cardinality limits and response matching | high procedural value, deterministic checks |
-| Stage 3 | motion-count caps and leave-to-file workflow | reduces abuse loops and docket churn |
-| Stage 4 | exhibit/file volume caps and anti-duplication counting | controls resource abuse and transcript sprawl |
-| Stage 5 | deadline windows and extension policy | highest realism, needs careful timestamp policy |
-
-## Open design questions for discussion
-
-| Question | Options to evaluate |
-|---|---|
-| Unit for text limits | chars only, words only, or both |
-| Scope of motion caps | per side per case, per side per phase, or per claim |
-| Exhibit cap scope | per side total or per claim |
-| Deadline source | case filed date anchors vs. per-event anchors |
-| Override authority | judge only vs. stipulated + judge ratification |
-| Enforcement default | reject-and-correct vs. auto-strike after threshold |
-
-## Immediate recommendation
-
-Adopt a conservative local-rules policy with clear defaults, not aggressive hard caps.  Start by enforcing text limits, discovery cardinality, and one dispositive-motion track per side with leave-to-file for extras.  Keep override paths explicit and docketed.
-
-This yields high control with low risk of distorting merits adjudication.
-
-## V1 policy schema
-
-This section defines the concrete configuration shape for initial implementation.
+The judge records an override with `enter_local_rule_override`.  Required payload fields are `limit_key`, `new_value`, `ordered_by`, and `reason`.  Optional fields are `override_id`, `scope_party`, `scope_phase`, and `expires_at`.  The engine supplies an id when needed, uses the case's `filed_on` as `ordered_at`, stores the record in `local_rule_overrides`, and adds a docket entry.
 
 ```json
 {
-  "policy_version": "1.0",
-  "effective_on": "2026-01-01",
-  "limits": {
-    "text": {
-      "opening_chars_per_side": {"value": 6000, "kind": "hard"},
-      "closing_chars_per_side": {"value": 8000, "kind": "hard"},
-      "trial_theory_chars_per_side": {"value": 4000, "kind": "hard"},
-      "rule12_summary_chars": {"value": 6000, "kind": "default"},
-      "rule56_summary_chars": {"value": 10000, "kind": "default"},
-      "rule56_reply_chars": {"value": 4000, "kind": "default"}
-    },
-    "discovery": {
-      "interrogatories_per_set": {"value": 5, "kind": "hard"},
-      "rfp_requests_per_set": {"value": 40, "kind": "default"},
-      "rfa_requests_per_set": {"value": 40, "kind": "default"}
-    },
-    "motions": {
-      "dispositive_motions_per_side_pretrial": {"value": 1, "kind": "default"}
-    },
-    "runtime": {
-      "invalid_actions_per_turn": {"value": 2, "kind": "hard"}
-    }
-  },
-  "overrides": []
-}
-```
-
-### Schema notes
-
-`kind` determines default enforcement posture:
-
-- `hard`: reject when exceeded unless an explicit override exists.
-- `default`: reject when exceeded unless an explicit override exists.
-
-In v1, `hard` and `default` have the same runtime behavior.  The distinction is policy intent and reporting semantics.  It allows later refinement without schema breakage.
-
-Each constrained action must map to one `limit_key` and one `measured_unit`.  Example: `deliver_closing_argument` maps to `text.closing_chars_per_side` and measures UTF-8 character count.
-
-## V1 override record
-
-Overrides are case-scoped records in policy state and should be docketed by linked order.
-
-```json
-{
-  "override_id": "ovr-0001",
-  "limit_key": "motions.dispositive_motions_per_side_pretrial",
-  "scope": {
-    "case_id": "2026-08-19-0001",
-    "party": "defendant",
-    "phase": "pretrial"
-  },
-  "new_value": 2,
-  "reason": "Leave granted for newly discovered schedule evidence.",
+  "limit_key": "trial.exhibits_offered_per_side",
+  "new_value": 25,
   "ordered_by": "judge",
-  "ordered_on": "2026-10-02T15:00:00Z",
-  "expires_on": null
+  "reason": "Additional exhibits permitted for the disputed transaction.",
+  "scope_party": "plaintiff",
+  "scope_phase": "plaintiff_case"
 }
 ```
 
-Override semantics:
+An override applies when it is active, its optional party and phase match, and its optional expiry is at least the date used by the check.  A matching party or phase adds one specificity point.  Higher specificity wins.  Equal specificity uses the later `ordered_at`, with a later list entry winning when dates are equal.  `effectiveLimitValue` falls back to the policy value when no override applies.
 
-1. Overrides are additive and most-specific scope wins.
-2. If two overrides are equally specific, the latest `ordered_on` wins.
-3. Expired overrides are ignored.
+The enforcement lookup rejects an unknown key.  Override insertion stores the supplied key without validating it against `policyLimitValue`, so an unknown-key record has no effect on the supported checks.
 
-## V1 violation result shape
+## Rejections And Usage
 
-Every rejected action on limit grounds should return a structured error with machine-stable fields.
+A limit rejection carries `LOCAL_RULE_LIMIT_EXCEEDED` with `limit_key`, `actor`, `phase`, `attempted`, `allowed`, and `detail`.  The JSON boundary parses those fields into the error response.  `limit_usage` records counters for supported cumulative checks.
 
-```json
-{
-  "error_code": "LOCAL_RULE_LIMIT_EXCEEDED",
-  "limit_key": "text.closing_chars_per_side",
-  "measured_value": 9124,
-  "allowed_value": 8000,
-  "measured_unit": "chars",
-  "actor": "plaintiff",
-  "case_id": "2026-08-19-0001",
-  "action": "deliver_closing_argument",
-  "detail": "closing argument exceeds local rule cap"
-}
-```
+The governing actions and payloads come from the active opportunity.  An agent uses the returned error and remaining attempt budget to correct a rejected submission.
 
-## V1 error codes
+## Runtime Limits
 
-| Code | Meaning | Typical action |
-|---|---|---|
-| `LOCAL_RULE_LIMIT_EXCEEDED` | value exceeded and no valid override | reject action |
-| `LOCAL_RULE_INVALID_OVERRIDE_SCOPE` | override scope malformed or unsupported | reject override request |
-| `LOCAL_RULE_OVERRIDE_NOT_FOUND` | referenced override id missing | reject mutation |
-| `LOCAL_RULE_POLICY_MISSING` | required policy key absent | fail fast and log config error |
-| `LOCAL_RULE_UNIT_MISMATCH` | measured unit does not match limit unit | fail fast and log bug |
+The direct runner defaults to a 180-second model timeout, a 480-second external-opportunity timeout, a 128 KiB response limit, three invalid attempts, and a 4,096-token juror output cap.  `adc run` instead defaults lawyer and juror opportunities to 900 seconds each and imposes a 128 MiB process-output cap per Pi juror.  Command and service overrides are described in the [manual](../manual.md).
 
-## Enforcement matrix
+## Proposed Extensions
 
-| Action | Limit key | Unit | Counter scope |
-|---|---|---|---|
-| `record_opening_statement` | `text.opening_chars_per_side` | chars | case + party |
-| `deliver_closing_argument` | `text.closing_chars_per_side` | chars | case + party |
-| `submit_trial_theory` | `text.trial_theory_chars_per_side` | chars | case + party |
-| `file_rule12_motion` | `text.rule12_summary_chars` | chars | each filing |
-| `file_rule56_motion` | `text.rule56_summary_chars` | chars | each filing |
-| `reply_rule56_motion` | `text.rule56_reply_chars` | chars | each filing |
-| `serve_interrogatories` | `discovery.interrogatories_per_set` | count | each set |
-| `serve_request_for_production` | `discovery.rfp_requests_per_set` | count | each set |
-| `serve_request_for_admission` | `discovery.rfa_requests_per_set` | count | each set |
-| `file_rule12_motion` and `file_rule56_motion` | `motions.dispositive_motions_per_side_pretrial` | count | case + party + pretrial |
-| any tool action in a role turn | `runtime.invalid_actions_per_turn` | count | turn |
-
-## Implementation constraint
-
-Do not infer limits from prompts.  Enforce only from structured arguments and state.  Prompt text can guide agents but cannot serve as legal data.
-
-## Test requirements for v1
-
-Minimum required test coverage before release:
-
-1. one passing and one failing test for each enforced limit key;
-2. override acceptance and override expiration behavior;
-3. precedence resolution when multiple overrides apply;
-4. deterministic error payload assertions for every error code;
-5. live-scenario regression runs for at least one trial-heavy and one discovery-heavy scenario.
+Rule 12 and Rule 56 opposition/reply windows, extension-request limits, per-file and total-production byte budgets, and duplicate-filing or duplicate-exhibit accounting remain proposed controls.  A nested policy schema with `hard` and `default` limit kinds also remains a proposal.  Implementing those controls requires agreement on units, date anchors, scope, override authority, and rejection behavior.

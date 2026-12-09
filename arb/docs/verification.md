@@ -15,7 +15,7 @@ The Lean library proves AAR properties over reachable executions, not isolated e
 | Case immutability | `initialized_run_preserves_caseFrame` | A successful run keeps one proposition, one policy, and one council identity set. |
 | Aggregate material caps | `reachable_materialLimitsRespected` | Reachable states respect cumulative exhibit and report limits. |
 | Outcome soundness | `reachable_closed_demonstrated_sound`, `reachable_closed_not_demonstrated_sound`, `reachable_closed_no_majority_sound` | Closed outcomes follow from recorded deliberation state and executable closure conditions. |
-| Live-state liveness | `reachable_nonclosed_has_nextOpportunity` | A reachable non-closed case always has a next public opportunity. |
+| Live-state liveness | `reachable_active_has_nextOpportunity` | A reachable active case always has a next public opportunity. |
 | Council integrity and status monotonicity | `reachable_councilVoteIntegrity`, `step_shrinks_seatedCouncilMemberIds`, `step_introduces_newCouncilVotes_only_from_seated` | Stored votes stay well formed, seated membership only shrinks, and new votes come from seated members in the source state. |
 | Record provenance and append-only growth | `reachable_recordProvenance`, `stepReachableFrom_materialsExtend` | Admitted materials come from allowed phase-role origins, and later successful steps only append to those lists. |
 | Fixed-frame progress | `fixedFrameProgress`, `step_establishes_fixedFrameProgress`, `initialized_run_progresses_in_initial_frame` | Successful steps stay inside one case frame while admitted materials only append, seated council identifiers only shrink, phase rank never falls, and deliberation round never decreases. |

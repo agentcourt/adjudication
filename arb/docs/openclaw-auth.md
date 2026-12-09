@@ -13,15 +13,16 @@ In Codex auth mode, `aar run` copies one selected `auth.json` file into a privat
 Use Codex auth explicitly:
 
 ```bash
-.bin/aar run ex01 \
+.bin/aar run \
   --openclaw-auth codex \
-  --openclaw-codex-auth "$HOME/.codex/auth.json"
+  --openclaw-codex-auth "$HOME/.codex/auth.json" \
+  ex01
 ```
 
 Use automatic selection when either auth path is acceptable:
 
 ```bash
-.bin/aar run ex01 --openclaw-auth auto
+.bin/aar run --openclaw-auth auto ex01
 ```
 
 `auto` first looks for a readable Codex auth file.  If none is available, it uses `OPENAI_API_KEY`.  `api-key` mode requires `OPENAI_API_KEY` and does not create staged Codex homes.

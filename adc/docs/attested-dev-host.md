@@ -1,5 +1,7 @@
 # Attested ADC Dev Host Requirements
 
+The paths, AMI id, and PCR values describe the recorded June and July 2026 deployment.  The [image runbook](../Dockerfile.md#source-and-deployment-status) records the current source compatibility issue.
+
 ## Scope
 
 Attested ADC runs use the generic exec AMI launcher from the `attest` repository and add ADC-specific Docker, S3, secret, and verification requirements.  Start with [Dev Host Requirements](../../docs/attest-host.md), which defines the generic `dev` host, Nix, EC2, IAM, and launched-instance assumptions for `attest`.  This document adds the requirements for building the ADC attested workload image, staging complaint-packet inputs, collecting S3 artifacts, and verifying an ADC attestation.
@@ -30,7 +32,7 @@ The local driver uses SSH and SCP to make `dev` read from S3, write case-packet 
 
 ## AWS Region, AMI, And Instance Profile
 
-The verified region is `us-east-2`.  The current Docker-enabled exec AMI is `ami-011f957fe91cf7b81`, and the expected PCR values in the runbook correspond to that AMI.  Rebuilding the exec AMI requires recording the new AMI id and PCR values in the runbook and in commands that pass `--expected-pcr4` and `--expected-pcr7`.
+The verified region is `us-east-2`.  The recorded Docker-enabled exec AMI is `ami-011f957fe91cf7b81`, and the expected PCR values in the runbook correspond to that AMI.  Rebuilding the exec AMI requires recording the new AMI id and PCR values in the runbook and in commands that pass `--expected-pcr4` and `--expected-pcr7`.
 
 The verified exec instance type is `m5.4xlarge`.  The exec AMI root filesystem is RAM-backed, and Docker extracts image layers into that RAM-backed filesystem.  Smaller instances can fail while loading the attested workload image because they do not have enough RAM-backed storage.
 
@@ -86,7 +88,7 @@ Attested ADC runs start OpenClaw lawyer containers from inside the exec workload
 
 The current lower-level command verifies the exec AMI with PCR4 and PCR7.  PCR12 defaults to all zeroes unless a caller supplies another value.  Store the expected PCR values with the AMI id and replace them whenever the exec AMI changes.
 
-| Value | Current setting |
+| Value | Recorded setting |
 | --- | --- |
 | Exec AMI | `ami-011f957fe91cf7b81` |
 | Region | `us-east-2` |

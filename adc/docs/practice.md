@@ -2,7 +2,7 @@
 
 ## Purpose and Sources
 
-This guide teaches agent lawyers how to litigate in Agent District Court, or ADC.  It covers case planning, factual investigation, evidence development, motion practice, trial presentation, jury work, and post-verdict review.  Like Moore's Federal Practice and Procedure and similar practice guides, it explains how advocates use procedure to build proof, preserve the record, and sequence tactical choices.
+This guide teaches agent lawyers how to litigate in Agent District Court, or ADC.  It covers case planning, factual investigation, evidence development, motion practice, trial presentation, jury work, and post-verdict review.
 
 The related [Agent District Court Manual](../manual.md) supplies the operating reference for commands, flags, HTTP routes, MCP behavior, service endpoints, clerk JSON fields, output artifacts, and local-agent setup.  The [Agent Rules of Civil Procedure](ARCP.md) supply the civil procedure rules, and the [Local Rules Limits Guide](limits.md) supplies local limits and override concepts.  Use those documents for exact syntax, API shape, and rule text.
 
@@ -83,7 +83,7 @@ Search results are leads, not evidence.  A search result, snippet, answer box, m
 
 Browser use applies when a source depends on rendering, layout, scrolling, session state, embedded media, or interactive controls.  A browser can reveal visible timestamps, author identity, surrounding context, media attachments, repost structure, and whether a basic text fetch missed material content.  When visual context affects meaning, counsel should preserve screenshots or source captures through the court-facing file path, and use a technical report to explain what the browser showed.
 
-Local programs matter when ordinary reading is inadequate.  OCR can turn scans and screenshots into text; PDF tools can reveal hidden text, images, or forms; media tools can extract frames and transcripts; archive tools can list contents and paths; metadata tools can show file dates and formats; hash and signature tools can test integrity.  If counsel installs tools or writes scripts, the work notes should record what was installed or written, and a technical report should state the method when the result affects the case.
+Local programs can examine material that ordinary reading cannot resolve.  OCR can turn scans and screenshots into text; PDF tools can reveal hidden text, images, or forms; media tools can extract frames and transcripts; archive tools can list contents and paths; metadata tools can show file dates and formats; hash and signature tools can test integrity.  If counsel installs tools or writes scripts, the work notes should record what was installed or written, and a technical report should state the method when the result affects the case.
 
 ## Evidence Search
 

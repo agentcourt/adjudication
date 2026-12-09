@@ -8,4 +8,4 @@ Inside the loop, the agent may call support tools before it submits a legal act.
 
 When the agent submits a pass or a legal tool call through `submit_decision`, the runner asks Lean to apply the decision to the current opportunity.  If Lean rejects the decision, it returns a `StepErr` with an actor-facing correction message.  The runner returns that correction to the same agent, and the same opportunity remains open.  If Lean accepts the decision, the runner applies the accepted action with `step` and receives the updated state.
 
-This diagram is important because it shows the boundary between prompt construction and formal enforcement.  The role view is not advisory.  It constrains both prompt assembly and helper-tool access, and Lean validates the resulting decision before the state can change.
+Role views govern prompt assembly and helper-tool access.  Lean validates the proposed decision before the state changes.

@@ -1,5 +1,13 @@
 # ADC Docker Image Runbook
 
+## Source And Deployment Status
+
+The deployment paths, AMI id, PCR values, and recorded successful runs below describe the June and July 2026 setup.  This review checked the local source on 2026-11-12.  The live host, AMI registration, S3 objects, and provider endpoints require separate checks.
+
+The current `pi-rootfs` build stage installs Pi but omits the MCP adapter required by the runtime default `/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter`.  The shared [Pi image](../common/pi-container/README.md) installs that adapter.  Image parity remains an open implementation issue before validating this source revision through the embedded Pi path.
+
+The Dockerfile clones `ADJUDICATION_REPO` at `ADJUDICATION_REF`, whose default is `arbattest`.  A build of another published branch needs an explicit `--build-arg ADJUDICATION_REF=BRANCH`.
+
 ## Scope
 
 This runbook covers the ADC base image from `adc/Dockerfile`, the ADC attested workload image from `adc/Dockerfile.glue`, and the exec run launched by `adc/tools/run-adc.sh`.  The base image contains the compiled ADC runtime, the Lean engine, the `adjudication` source tree, the Docker CLI, and an embedded Pi juror root filesystem.  The attested workload image adds AWS CLI, `nitro-tpm-attest`, TSS runtime libraries, and `adc/attest/exec-container-entrypoint.sh`.
@@ -17,7 +25,7 @@ The current ADC attested path supports complaint input only.  The local driver p
 | Local driver | `adc/tools/run-adc-attested.py` | Builds the complaint packet, starts `exec.sh` through `dev`, polls S3, downloads artifacts, extracts ADC output, and verifies the attestation. |
 | One-run helper | `adc/tools/run-one-attested-adc.sh` | Stages `auth.json` and `keys.sh`, chooses run-specific S3 prefixes, and invokes the local driver for one complaint. |
 | Container proof script | `adc/tools/run-container-poc.sh` | Runs the attested workload image in attestation-only mode. |
-| Clerk service | `adc runtime service` | Starts attested ADC through the same `/clerk/v1/cases` API used for local ADC cases. |
+| Clerk service | `adc service` | Starts attested ADC through the same `/clerk/v1/cases` API used for local ADC cases. |
 
 The generic exec AMI launcher lives in the `attest` repository.  The launcher directory on `dev` is `/home/ec2-user/attest`, and that directory must contain `exec.sh`, `parse_attestation.py`, and `run-adc.sh`.  The source checkout used to build ADC images must be separate from the launcher directory.
 
@@ -56,12 +64,12 @@ docker build --no-cache \
   adjudication/adc
 ```
 
-Validate the base image before a long run.  This command checks that the image can parse an existing complaint and invoke the ADC CLI.  It does not start OpenClaw, Pi, Docker-in-Docker, or the exec AMI.
+Check the base image CLI before a long run.  This command prints the local-agent command options.  Scenario validation uses `adc validate --scenario FILE` with an existing generated scenario.
 
 ```bash
 docker run --rm \
   arbattest-adc:local \
-  validate --scenario examples/ex1/scenario.json
+  help run
 ```
 
 ## Build And Upload On `dev`

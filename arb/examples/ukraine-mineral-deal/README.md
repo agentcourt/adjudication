@@ -12,12 +12,14 @@ The market asked whether Ukraine would agree to Trump's mineral deal before Apri
 - contemporary reporting said the market resolved Yes despite no official agreement having been reached;
 - later official U.S. source material identifies April 30, 2025 as the date of the agreement.
 
-The directory follows the `examples/ex03` pattern: `situation.md` states the proposition, and the remaining `.txt` files provide the starting record. `arbitrate.sh` will generate `complaint.md` from `situation.md` before running a case.
+The directory follows the `examples/ex03` pattern: `situation.md` states the proposition, and the remaining `.txt` files provide the starting record. The checked-in `complaint.md` supplies the current run input.  `aar complain` can regenerate it from `situation.md`.
 
-Suggested run command from `arb/`, if a run is authorized:
+From `arb/`, after building `.bin/aar`, set `OPENROUTER_API_KEY` and provide Codex auth or `OPENAI_API_KEY` for the OpenClaw lawyers:
 
 ```bash
-./arbitrate.sh examples/ukraine-mineral-deal out/ukraine-mineral-deal-r1 'openai://gpt-5?tools=search'
+.bin/aar run \
+  --complaint examples/ukraine-mineral-deal/complaint.md \
+  --out-dir out/ukraine-mineral-deal-r1
 ```
 
-Search is recommended for the first run because the local packet is enough to frame the dispute but does not yet include the UMA voting record, primary Discord clarification, or direct Ukrainian government source excerpt.
+The starting packet omits the UMA voting record, primary Discord clarification, and direct Ukrainian government source excerpt.  Lawyers can investigate those gaps during the evidence phases.

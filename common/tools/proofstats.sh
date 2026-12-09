@@ -144,7 +144,7 @@ awk -F'\t' '
   { files += 1; proofs += $3; lines += $4; bytes += $5 }
   END {
     printf "Proof files\t%d\n", files
-    printf "Total proofs\t%d\n", proofs
+    printf "Theorem and lemma declarations\t%d\n", proofs
     printf "Total lines\t%d\n", lines
     printf "Total bytes\t%d\n", bytes
   }
@@ -169,7 +169,7 @@ sort -t$'\t' -k1,1 -k2,2 "$tmp_rows" > "$tmp_files"
 
 {
   printf '# Proof Stats\n\n'
-  printf 'Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.\n\n'
+  printf 'Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.  Counts describe source declarations.  The `Proofs` build checks modules imported by `engine/Proofs.lean`.\n\n'
 
   printf '## Summary\n\n'
   printf '| Metric | Value |\n'
@@ -179,14 +179,14 @@ sort -t$'\t' -k1,1 -k2,2 "$tmp_rows" > "$tmp_files"
   done < "$tmp_summary"
 
   printf '\n## By Category\n\n'
-  printf '| Category | Files | Proofs | Lines | Bytes |\n'
+  printf '| Category | Files | Declarations | Lines | Bytes |\n'
   printf '|---|---:|---:|---:|---:|\n'
   while IFS=$'\t' read -r category files proofs lines bytes; do
     printf '| %s | %s | %s | %s | %s |\n' "$category" "$files" "$proofs" "$lines" "$bytes"
   done < "$tmp_categories"
 
   printf '\n## By File\n\n'
-  printf '| Category | File | Proofs | Lines | Bytes |\n'
+  printf '| Category | File | Declarations | Lines | Bytes |\n'
   printf '|---|---|---:|---:|---:|\n'
   while IFS=$'\t' read -r category file proofs lines bytes; do
     printf '| %s | %s | %s | %s | %s |\n' "$category" "$file" "$proofs" "$lines" "$bytes"

@@ -1,4 +1,4 @@
-This is example is based on this [Polymarket market](https://polymarket.com/event/will-the-us-invade-venezuela-in-2025/will-the-us-invade-venezuela-by-january-31-2026?tid=1767781604122):
+This example is based on this [Polymarket market](https://polymarket.com/event/will-the-us-invade-venezuela-in-2025/will-the-us-invade-venezuela-by-january-31-2026?tid=1767781604122):
 
 > Will the U.S. invade Venezuela by January 31, 2026?
 

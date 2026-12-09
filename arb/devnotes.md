@@ -440,7 +440,7 @@ Invalid JSON, unrelated event types, missing content fields, and non-prefix chan
 
 ### Case-file scanner cleanup
 
-Reference: [Manual case-file scanning](manual.md#case-files-and-evidence)
+Reference: [Manual case-file scanning](manual.md#initial-evidence)
 
 The first Clerk `ex04` run exposed a stale backup-file problem in automatic case-file scanning.  The example directory contained `README.md~`, and the scanner admitted it as initial evidence because it skipped `README.md` but not editor backup files ending in `~`.  The scanner now skips those backup files, the proceeding test covers that rule, and `examples/ex04/market-rules.md` carries the market rule text as an intentional case-packet file.
 

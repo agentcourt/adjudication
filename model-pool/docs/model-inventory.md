@@ -1,5 +1,7 @@
 # OpenRouter model inventory procedure
 
+`tools/model_inventory.py` writes the catalog and endpoint inventory described in the [manual](../manual.md#provider-endpoint-selection).  The probe workflow and table schemas below describe additional collection and storage conventions.  The implemented inventory output is JSONL, CSV, raw JSON, and summaries.
+
 ## Goal
 
 Build a high-fidelity inventory of OpenRouter model variants for evaluation work. The inventory must distinguish provider endpoints for the same OpenRouter model ID, including differences in quantization, context limits, parameter support, pricing, latency, fallback behavior, moderation behavior where observable, and provider-specific runtime behavior.

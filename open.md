@@ -10,14 +10,26 @@ Opened 2026-07-28 from a repository review and two live ARB runs on branch
 `tidy`.  Supporting detail is in [the review](review.md) and
 [the test notes](testnotes.md).
 
+## Findings From The 2026-11-12 Review
+
+| Work | Decision or repair needed |
+| --- | --- |
+| Per-principal MCP authorization | Define how credentials limit case, role, and council-member assignments.  Current bearer tokens grant server-wide access. |
+| Protective-order file access | Define how an order's scope and target restrict file lists, text reads, byte reads, attachments, artifacts, and record views. |
+| Embedded Pi image parity | Include the existing runtime MCP adapter in the three embedded image builds and test that image path. |
+| ADC proof files outside the maintained root | Repair, classify, or remove the 15 failing modules after deciding their maintenance scope. |
+| VMCP startup log errors | Distinguish a missing new log from permission and I/O failures. |
+
+The [review findings](review.md#2026-11-12) record source evidence and test results.
+
 ## Deferred by decision
 
 ### Refresh the council pool
 
-`common/data/personas/pool.jsonl` was generated 2026-07-09.  Nineteen days later
+`common/data/personas/pool.jsonl` was updated in Git on 2026-07-09.  Nineteen days later
 one of its endpoints had been withdrawn upstream and three of its 25 seats do not
 advertise tool use at all, so they cannot complete a council opportunity.  In two
-live runs, seven of twelve seated members failed.
+live runs, seven of ten seated members failed.
 
 Deferred at your instruction, 2026-07-28: "nothing now".  Refreshing means a live
 run of the model-pool pipeline against OpenRouter and OpenAI, which costs real
@@ -33,7 +45,8 @@ test case both survivors voted `demonstrated` and the result was still
 
 ADC does the opposite.  `deriveVerdictFromJurorVotes?` caps the requirement at the
 surviving sworn count through `effectiveMinimumConcurring`, so five agreeing
-jurors return a verdict after one of six fails, and only an empty panel hangs.
+jurors can return a verdict after one of six fails.  An empty eligible panel
+produces a hung jury.  A surviving panel can also hang when its votes remain split.
 
 Both rules are defensible.  ARB's reads as a quorum requirement: the parties
 agreed to a five-member body and a three-vote threshold, and agent failure does
@@ -96,9 +109,7 @@ endpoints advertised `tools` and the models still could not complete the work.
 | `google/gemma-3-12b-it` | Returned empty content with no tool call. |
 | `qwen/qwen3-30b-a3b-instruct-2507` | Timed out after 15m0s rather than erroring. |
 
-The `args: must be string` case is the most actionable: it is an adapter
-ergonomics problem, not a model capability limit, and a weaker model loops on it
-until the opportunity is exhausted.  Whether the Pi `mcp` wrapper should accept an
+The `args: must be string` case concerns the adapter argument format.  The observed model repeated invalid calls until the opportunity ended.  Whether the Pi `mcp` wrapper should accept an
 object as well as a string is a question for the adapter rather than this
 repository.
 
@@ -138,15 +149,12 @@ Noted but not changed: rejecting unknown values is a behavior change to an
 operator API, and the current behavior is defensible as a filter that matches
 nothing.
 
-### `adc/docs/limits.md` proposes controls that do not exist
+### Additional procedural limits
 
-The document opens by saying it proposes court-configurable limits, and the timing
-controls it describes — Rule 12 and Rule 56 opposition and reply windows, discovery
-response windows, per-side extension caps — appear nowhere in the engine or
-runtime.  The text previously read "Useful timing controls now include", which
-stated a proposal as fact; it now reads as a proposal.
-
-The document is accurate as a proposal.  Whether to build any of it is open.
+The [limits guide](adc/docs/limits.md) separates implemented policy fields and
+judge overrides from proposed timing windows, extension caps, byte budgets, and
+duplicate-material accounting.  The 2026-11-12 review replaced the earlier
+proposal-only guide with the implemented schema and its remaining questions.
 
 ## Recorded in-repo, restated here for one view
 
@@ -162,10 +170,9 @@ each entry with the condition that unblocks it.
 
 ## Untested paths
 
-`aar case --attorney-model` was not exercised.  Both live runs used `aar run` with
-OpenClaw lawyers in Docker.  The direct-model attorney path is a separate code
-path, and `examples/iran-airspace-may-24-condition-open-record` documents a run
-that uses it with `--file` to control initial evidence.
+The current `aar case` command waits for external Lawyer API clients.  Its parser
+rejects `--attorney-model`.  The earlier review listed that option as an untested
+path.  The Iran-airspace example now uses the supported `aar run` path.
 
 Attested execution was not exercised, at your instruction: the environment is not
 set up for it.

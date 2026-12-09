@@ -348,6 +348,8 @@ http://HOST:8001/mcp?case_id=adc-CASE&role_id=observer
 
 After `initialize`, the client must include the returned `Mcp-Session-Id` header on later requests.  Idle sessions expire after 30 minutes by default; `adc run` disables session expiry for its embedded MCP server.  `DELETE /mcp` with `Mcp-Session-Id` deletes a session.
 
+The MCP bearer token grants access to the server.  The caller selects `case_id`, `role_id`, and optional `principal_id` at initialization.  A token holder can create sessions for other valid assignments accepted by the backing Role API.
+
 The MCP tools are stable.  Every session has `get_current_opportunity`, `wait_for_opportunity`, `case_status`, and `get_case_result`.  Non-observer sessions also have `get_case`, `explain_decisions`, `list_case_files`, `read_case_text_file`, `request_case_file`, `read_case_file_bytes`, `get_juror_context`, `send_work_notes`, `submit_decision`, and `report_failure`.
 
 The agent loop is mechanical.  Call `wait_for_opportunity` with a timeout of at most 30000 milliseconds.  If it returns `state=waiting`, call it again.  If it returns `state=ready`, read the prompt and opportunity, use support tools as needed, send work notes, and submit one decision.  If it returns `state=done` or `state=failed`, stop acting for that role.
@@ -372,11 +374,11 @@ The pool record is a request spec, not a short model string.  ADC reads the upst
 
 Pools are built by the [Model Pool](../model-pool/README.md) pipeline, which selects on the provider endpoint rather than the model ID.  It writes `pool.jsonl` with the provider routing and quantization a request spec needs.  Pass a pool file through `--juror-personas`, or rely on the default at `common/data/personas/pool.jsonl`.
 
-`adc run` starts a Pi juror process only when that juror first appears in the active opportunity.  It does not restart a juror process after it exits.  If the same juror receives an active opportunity after its process exited, `adc run` reports failure to the case API and lets the case owner apply the juror failure rule.  During deliberation, that rule removes the failed juror from the effective concurrence count.
+`adc run` starts a fresh Pi process for each juror opportunity and stops the previous process when that opportunity ends.  If a process exits while its assigned opportunity remains ready, the runner reports failure to the Role API.  During deliberation, the case process removes the failed juror from the effective concurrence count.
 
 ## Utility Commands
 
-ADC includes utility commands that produce or inspect inputs and outputs without starting local agents.  They prepare deterministic inputs, check scenario shape, sample juror pools, inspect a run database, and make a single model-client call during development.  They still use the same repository-relative defaults as the main commands, so run them from `adc/` unless a command supplies every path explicitly.
+ADC includes utility commands that produce or inspect inputs and outputs without starting local agents.  They prepare deterministic inputs, check scenario shape, inspect a run database, query a pool member, and run model or judge-evaluation checks.  They still use the same repository-relative defaults as the main commands, so run them from `adc/` unless a command supplies every path explicitly.
 
 | Command | Purpose |
 | --- | --- |
@@ -549,7 +551,7 @@ Use `run.json` for machine inspection and `state.json` when a tool needs the ter
 
 `adc verify-certificate` checks a completed packet's replay certificate.  The command reads `certificate.json`, replays the recorded initialization and accepted engine transitions through the configured Lean engine, and compares the replayed final state to the certificate's claimed final-state hash.  It also reads `state.json` from the same packet and requires that file to match the certificate hash.
 
-The name "certificate" overstates what this file is.  It is a package of the run's input, its accepted-transition record, and its claimed final state, with hashes tying the package to the packet.  It carries no signature and no endorsement.  The word is borrowed from complexity theory, where a certificate is a witness that makes a claim checkable without search; here the check is a full re-execution of every engine transition, and it saves work only because the recorded actions remove any search and the model calls are not repeated.  A passing verification shows that the claimed outcome follows from the recorded history under the engine's rules.  It does not show that the recorded history is what actually happened: any internally legal history yields a passing package.  Establishing that the record is genuine requires attested execution or records held by the participants themselves.
+A passing verification establishes that the recorded engine transitions produce the claimed final state.  The hashes check consistency among packet files.  Establishing who produced the record requires attested execution or independent participant records.
 
 ```bash
 .bin/adc verify-certificate --dir out/ex1-direct

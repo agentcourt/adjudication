@@ -1,68 +1,15 @@
-# How to prove things
+# Proof Development
 
-Here's how to go about thinking up theorems and proving them.
+Proof work starts with a procedural property, its assumptions, and the implemented boundary it constrains.  [ARCP](ARCP.md), the engine, and the [proof status](../../docs/proof-notes.md) supply the current context.  State the claim in prose before formalizing it, including whether it covers arbitrary reachable states or one concrete example.
 
-First consider what sort of properties would be meaningful to
-demonstrate.  Review the code, the rules (ARCP), limits, overall
-goals, etc. But don't be too grandiose.  Much better to start with
-small, tractable, tactical results, which hopefully are useful on
-their own but can also play a role in larger results later.  We don't
-want proofs for their own sake.  We want at least a little meaning.  As
-you build up proofs, be more aggressive in pursuing non-trivial, deep
-results.
+## Proof Plan
 
-Do not be too afraid to modify existing Lean code to make a proof
-easier; however, be cautious and be ready to backtrack.  If you break
-other proofs or any (other) tests, that's a serious situation. In
-those situations, you should consider if the tests themselves are
-incorrect.  You can't assume anything is really authoritative.  Give
-strong deference to the rules (ARCP), but even they can be adjusted if
-appropriate.  When in doubt about what must give, ask. You should also
-feel free to note a problem and defer/abandon that particular
-little effort for now.  You'll likely run into these sort of obstacles
-frequently.  Don't give up on a proof too soon. Work at the proof
-while holding everything else fixed.  Maybe work pretty hard; iterate
-a lot. But step back occasionally when facing real obstacles.
+A theorem docstring records the statement's meaning, the required invariants, and the intended argument.  Identify supporting lemmas and the induction or case split.  Keep reusable facts in named lemmas.  Revise the prose when the proved statement changes.
 
-It's okay to have a `sorry` very temporarily, but be *very*
-cautious. It's much better to avoid sorries completely in order to
-avoid a lot of effort which ultimately can't really be used.  Probably
-better to proceed without ever using a `sorry`.
+Changes to the engine or rules require discussion before implementation.  A proof failure can expose an incorrect claim, a changed API, or an implementation defect.  Diagnose which condition applies before editing another layer.  Retaining a `sorry` requires approval.
 
-Once exception: You can leave a `sorry` either a critical but
-indefinitely deferred work in progress.  Ask for approval before doing
-that.
+## Development Record
 
-Consider: When you have a theorem in mind, *first* think about it in
-English. Then think in English about how you might go about proving
-it.  Consider what lemmas and theorems -- existing or not -- might be
-useful. Comment on the use of induction or recursion or whatever.
-Only then start to formalize the theorem in Lean and begin trying to
-prove it.  Update your English description of the theorem and proof
-approach as you make progress.  Also keep notes about how this
-particular effort went.  These notes should discuss obstacles,
-opportunities, and any other observations relevant to your attempts at
-proving the theorem.  A narrative style is appropriate.  Leave notes
-for your future self to use in other tasks.
+Record rationale, obstacles, failed approaches, and deferred questions in `devnotes.md`.  Source comments explain the theorem and proof.  The journal records the work needed to reach them.
 
-Here's the desired template for Lean theorems and proofs.
-
-```Lean
-/-- 
-
-DESCRIPTION OF THEOREM
-
-DISCUSSION OF PROOF PLAN
-
--/
-
-THEOREM WITH PROOF
-
-/--
-AFTER-THE-FACT NOTES AND NARRATIVE ABOUT COMING UP WITH THE PROOF
--/
-```
-
-*It's critical to follow this literate style, with the comment above
-in the code itself.*  All of these comments should be detailed, clear,
-and helpful.  You are writing for an expert audience.
+The [Lean Proving Guide](provingguide.md) describes the installed tools, tactics, build targets, and catalog maintenance.  [Proving Notes](proving.md) identifies the maintained ADC root and deferred opportunity-id work.

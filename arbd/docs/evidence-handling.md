@@ -50,7 +50,6 @@ AARD exposes evidence tools through the Lawyer API and, through `aard mcp`, as M
 - `case_status` reports the current case phase and active turn.
 - `send_work_notes` records off-record lawyer work notes for outside analysis.
 
-
 ## Chunked upload methods
 
 Chunked upload is for evidence too large or unsuitable for single-request `submit_evidence`.
@@ -63,7 +62,7 @@ A failed or incomplete upload session is not evidence. A completed upload become
 
 ## Policy limits
 
-The policy has three evidence-size limits:
+The policy has four evidence-size limits:
 
 - `max_submitted_evidence_bytes` is the authoritative record limit enforced by the Lean engine for each submitted evidence.
 - `max_exhibit_bytes` caps an offered evidence item. The default matches `max_submitted_evidence_bytes` so chunked evidence accepted into the record can be offered as an exhibit.

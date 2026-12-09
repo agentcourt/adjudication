@@ -2,21 +2,20 @@
 
 ## Scope
 
-This specification defines the external behavior of `aar-mcp`.  The process exposes one Model Context Protocol endpoint for lawyer, observer, and council assignments, and forwards tool calls to the AAR service Lawyer and Council HTTP APIs.  The AAR service and the per-case runner remain the authorities for case state, turn order, deadlines, attempt budgets, evidence custody, filing validation, council voting, and terminal artifacts.
+This specification defines the external behavior of `aar mcp`.  The process exposes one Model Context Protocol endpoint for lawyer, observer, and council assignments, and forwards tool calls to the AAR service Lawyer and Council HTTP APIs.  The AAR service and the per-case runner remain the authorities for case state, turn order, deadlines, attempt budgets, evidence custody, filing validation, council voting, and terminal artifacts.
 
-This specification assumes the service topology described in [AAR Process And HTTP Specification](aar-spec.md).  `aar service` runs the public HTTP manager, starts `aar case` child processes, and routes role API calls by `case_id`.  `aar-mcp` stores only MCP session state: the session id, `case_id`, assignment type, principal id, creation time, and last-seen time.
+This specification assumes the service topology described in [AAR Process And HTTP Specification](aar-spec.md).  `aar service` runs the public HTTP manager, starts `aar case` child processes, and routes role API calls by `case_id`.  `aar mcp` stores only MCP session state: the session id, `case_id`, assignment type, principal id, creation time, and last-seen time.
 
 ## Process Model
 
-`aar-mcp` starts one long-running HTTP server.  It requires a Lawyer API base URL and a Council API base URL, normally the public service routes `http://HOST/lawyerapi/v1` and `http://HOST/councilapi/v1`.  It accepts optional bearer authentication for MCP clients and optional bearer authentication for the AAR service APIs it calls.
+`aar mcp` starts one long-running HTTP server.  It requires one `--caseapi-base` URL for a private case listener or the public service.  The adapter appends `/lawyerapi/v1` or `/councilapi/v1` for the session assignment.  It accepts optional bearer authentication for MCP clients and optional bearer authentication for the AAR service APIs it calls.
 
 The process supports these command-line options:
 
 | Option | Meaning |
 | --- | --- |
 | `--listen` | HTTP listen address.  Default: `127.0.0.1:19780`. |
-| `--lawyerapi-base` | Required public Lawyer API base URL ending in `/lawyerapi/v1`. |
-| `--councilapi-base` | Required public Council API base URL ending in `/councilapi/v1`. |
+| `--caseapi-base` | Required private Case API or public service base URL. |
 | `--bearer-token` | Optional bearer token required from MCP clients. |
 | `--api-bearer-token` | Optional bearer token sent to AAR service API requests. |
 | `--session-ttl` | Idle MCP session lifetime.  Default: `30m`; `0` disables expiry. |
@@ -34,6 +33,8 @@ Requests to `/mcp` require `Authorization: Bearer {token}` when `--bearer-token`
 POST bodies are JSON-RPC 2.0 objects.  Parse failures return JSON-RPC error `-32700`.  Invalid JSON-RPC requests return `-32600`, unknown methods return `-32601`, and invalid method parameters return `-32602`.  JSON-RPC notifications, meaning requests without an `id`, return HTTP `202` and do not execute a method.
 
 ## Session Model
+
+The bearer token grants server-wide access.  The caller selects a valid assignment through initialization query parameters.  Role-specific credentials remain an open design question.
 
 An MCP client creates a session by sending `initialize` to `/mcp` with assignment parameters in the URL query.  The URL must include `case_id` and exactly one principal field.  Lawyer and observer sessions use `role_id`; council sessions use `member_id`.
 
@@ -60,7 +61,7 @@ All sessions expose these tools:
 
 | Tool | Purpose |
 | --- | --- |
-| `wait_for_opportunity` | Wait up to 30 seconds for a ready opportunity or case-status change. |
+| `wait_for_opportunity` | Wait up to 25 seconds for a ready opportunity or case-status change. |
 | `get_current_opportunity` | Return current prompt, turn, tools, limits, remaining time, and attempts for this assignment. |
 
 Plaintiff and defendant lawyer sessions also expose:
@@ -105,7 +106,7 @@ Council sessions also expose:
 
 ## Wait Semantics
 
-`wait_for_opportunity` forwards to the service role API `/wait` endpoint for the session assignment.  It accepts `timeout_ms`, `after_version`, and `after_opportunity_id`.  `timeout_ms` defaults to 30 seconds and is capped at 30 seconds; callers should repeat the tool call while the returned state is `waiting`.
+`wait_for_opportunity` forwards to the service role API `/wait` endpoint for the session assignment.  It accepts `timeout_ms`, `after_version`, and `after_opportunity_id`.  `timeout_ms` defaults to 25 seconds and is capped at 25 seconds, leaving time for the MCP client to receive the response before its 30-second request limit.  Callers should repeat the tool call while the returned state is `waiting`.
 
 The returned structured content includes the AAR response plus adapter fields.  `state` is one of `ready`, `waiting`, `done`, `failed`, or `error`.  When AAR returns a wait version, the adapter copies it to `after_version`; when AAR returns a current opportunity id, the adapter copies it to `after_opportunity_id`.
 
@@ -131,7 +132,7 @@ JSON-RPC errors are reserved for MCP request failures: malformed JSON-RPC, missi
 
 `--bearer-token` protects the MCP endpoint.  It is the token remote agents present in the MCP server definition.  The health endpoint remains unauthenticated so process supervisors and local tests can verify readiness without an assignment token.
 
-`--api-bearer-token` protects calls from `aar-mcp` to `aar service`.  The adapter adds that token as `Authorization: Bearer {token}` on every forwarded AAR HTTP request.  The adapter must not log either bearer token.
+`--api-bearer-token` protects calls from `aar mcp` to `aar service`.  The adapter adds that token as `Authorization: Bearer {token}` on every forwarded AAR HTTP request.  The adapter must not log either bearer token.
 
 Origin checks apply when a client sends an `Origin` header.  Localhost origins are allowed by default.  Browser clients from other origins require explicit `--allow-origin` values.
 

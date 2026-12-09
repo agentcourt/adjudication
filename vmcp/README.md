@@ -11,13 +11,17 @@ A persistent MCP server implemented in Lean.  It holds the state of a simplified
 | `Main.lean` | The I/O shell: envelope transport, log discipline, recovery, `serve` and `verify`. |
 | `Proofs/Engine.lean` | Decision soundness (`resSound`), preservation, reachability, certificate soundness. |
 | `Proofs/Gate.lean` | Stamping, advertisement soundness, and the no-bypass theorems. |
+| `Proofs/Codec.lean` | Round-trip proofs for action and case-state codecs. |
+| `Tests.lean` | Compile-time `#guard` tests. |
 | `drive/demo.sh` | Drives one full case through the server and verifies the log. |
+| `drive/paths.sh` | Tests token rejection, member failure, tampering, and restart recovery. |
 
 ## Use
 
 ```sh
 lake build
 drive/demo.sh
+drive/paths.sh
 ```
 
 ## Real Clients
@@ -26,7 +30,7 @@ drive/demo.sh
 
 The server reads envelope lines from stdin: `{"session": "s1", "payload": <JSON-RPC message>}`.  The envelope multiplexes several participants over one stdio pipe for ad hoc driving; it is the test transport, and one standard MCP stdio connection per participant can replace it without touching the pure layers.  A session authenticates through `initialize` with a `token` named in the config, which binds it to a role and, for council members, a member id.  Tool calls are stamped from that binding; client-supplied identity is ignored.  `vmcp verify --config C --log L --state S` replays the log through the engine and compares the result with the state file.
 
-The word "certificate" in this project names the config, log, and state files taken together, and it overstates what they are.  They are a replayable record with no signature and no endorsement; "certificate" is borrowed from complexity theory, where it means a witness that makes a claim checkable without search, and the check here re-executes every engine transition.  A passing `verify` shows the claimed outcome follows from the recorded actions under the engine's rules.  It does not show the recorded actions happened: a fabricated but internally legal record also passes.  Provenance, when it matters, comes from attested execution or from participants holding their own transcripts.
+The config, log, and state files form the replay record.  A passing `verify` shows that the recorded actions produce the claimed outcome under the engine's rules.  Attested execution or independent participant records establish provenance.
 
 ## Theorems
 
@@ -34,4 +38,6 @@ The word "certificate" in this project names the config, log, and state files ta
 
 ## Current Limits
 
-The certificate chain (actions, states, and their components) uses hand-written codecs with round-trip lemmas; the config file still decodes through derived instances, which is acceptable because the config is an input rather than a claim.  The JSON-RPC protocol messages have no round-trip lemmas.  The log has no record framing, checksums, or hash chain, and crash tolerance is the append-before-reply ordering plus full replay at startup; the append flushes the handle without an fsync, so an operating-system crash can lose an acknowledged action even though a process crash cannot.  Two proof gaps remain at the protocol layer: request and reply discipline, and log completeness at the `gateStep` boundary rather than the call-handling boundary.  A second connection presenting an already-bound token is rejected, so one principal holds at most one live session.  The MCP subset is `initialize`, `tools/list`, `tools/call`, and the list-changed notification, with all other notifications ignored without a response.  Tests are the `#guard` suite in `Tests.lean`, which builds with the package, plus `drive/demo.sh` for the happy path and `drive/paths.sh` for the failure paths: unknown token, duplicate binding, member failure into `no_majority`, tamper detection, and restart recovery.  The procedure has no budgets beyond the statement character limit and no approval-binding example.  Open items live in [the development plan](../docs/vmcp.md).
+Action and case-state codecs have round-trip proofs.  Configuration uses derived decoding, and JSON-RPC codecs remain outside that proof coverage.  The log stores complete NDJSON records and flushes before replies, with filesystem synchronization and incomplete-tail recovery still unimplemented.  Startup currently treats every log-read error as empty history.
+
+Request/reply discipline and log completeness at the full `gateStep` boundary remain open proof work.  The supported MCP methods are `initialize`, `tools/list`, and `tools/call`, plus list-changed notifications.  Inbound notifications receive no response.  Upstream forwarding, workflow budgets beyond statement length, and approval binding remain proposed work in the [design plan](../docs/vmcp.md).

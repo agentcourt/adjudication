@@ -52,7 +52,7 @@ If a child has no final artifact yet, the result endpoint returns `ok: true`, th
 
 `POST /api/v1/cases/{case_id}/cancel` cancels an active case.  The service marks the record `canceling`, signals the child, kills it if needed, and later records `canceled` after the child exits.  The endpoint returns `ok: true` with the current public case record.
 
-`GET /api/v1/cases/{case_id}/artifacts` lists files under the case output directory.  `GET /api/v1/cases/{case_id}/artifacts/{name}` serves one artifact file if the normalized path stays inside the output directory.  Artifact path errors return JSON; successful file reads use normal file serving.
+`GET /api/v1/cases/{case_id}/artifacts` lists the primary artifact names exposed by the service.  `GET /api/v1/cases/{case_id}/artifacts/{name}` serves an exact listed artifact name within the output directory.  An unlisted name returns `unknown_artifact`.  Artifact path errors return JSON; successful file reads use normal file serving.
 
 `GET /api/v1/cases/{case_id}/evidence/{evidence_id}` serves accepted evidence by evidence id from `evidence-manifest.json` and `evidence-store/`.  Local case processes write the manifest at evidence-registry initialization and after each accepted submitted-evidence item, so active cases can serve evidence after the corresponding manifest update.  Unknown cases, pending manifests, missing terminal manifests, bad manifests, missing paths, and unknown evidence ids return JSON errors.
 

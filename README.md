@@ -1,6 +1,6 @@
 # Agent-driven adjudication
 
-This repo provides agent-driven adjudication that uses agents in legal procedures controlled by explicit rules.  In these systems, lawyers, jurors, judges (if applicable) and council members operate together to perform an adjudication in some form.  A rigorous engine, implemented in Lean, controls phases, opportunities, accepted actions, and final outcomes.  Each run produces a record that can be evaluated and, in some modes, verified via an attestation.
+This repository runs agent-driven civil litigation and arbitration under explicit procedural rules.  Each proceeding produces a record of accepted actions, evidence, and outcomes.
 
 ## Approach
 
@@ -90,9 +90,10 @@ Build one or more systems from the repository root:
 make -C adc build test prove
 make -C arb build test prove
 make -C arbd build test prove
+go test ./...
 ```
 
-The repository root has no top-level `Makefile`.  Shared packages build through the system commands because the runtimes use the same Go module.  Build the Pi container image from `common/pi-container/` when a local-agent run needs the local Pi image.
+The system Makefiles build and test their runtimes.  Root `go test ./...` also covers shared packages and web servers.  The [proof status](docs/proof-notes.md) identifies the modules included in each `prove` target.  The runtimes use the same Go module.  Build the Pi container image from `common/pi-container/` when a local-agent run needs the local Pi image.
 
 `vmcp/` has no `Makefile` and builds with `lake build` from its own directory, since it is a standalone Lean package rather than part of the Go module.
 
@@ -106,6 +107,7 @@ The repository root has no top-level `Makefile`.  Shared packages build through 
 | Evals | [README](evals/README.md), [judge evals](evals/adc/judge/README.md), [judge eval plan](evals/adc/judge/plan.md). |
 | Model pools | [README](model-pool/README.md), [manual](model-pool/manual.md), [sampling runbook](model-pool/docs/sampling-runbook.md), [model inventory notes](model-pool/docs/model-inventory.md). |
 | Proofs | [Proof work status](docs/proof-notes.md), [VMCP design](docs/vmcp.md). |
+| Repository review | [Review findings](review.md), [open work](open.md), [development notes](devnotes.md). |
 | Web | [Web servers overview](web/README.md), [web runbook](web/runbook.md). |
 
 ## License

@@ -9,7 +9,7 @@ disputed electronic document), and is not yet calibrated against full
 `adc run` deliberations.  Counts are small; treat every rule as a
 hypothesis with stated evidence, not settled fact.
 
-## The Governing Facts
+## Probe Results
 
 Six of ten juries drawn from this pool will decide a
 document-against-denial case for the defense on the record alone: 12
@@ -50,7 +50,7 @@ What the voir dire record is good for instead:
    members answer byte-identically across independent samplings,
    which is itself a signature.
 2. For-cause material.  A candid persona can state disqualifying
-   bias outright; the questionnaire is where that surfaces.
+   bias outright; the questionnaire can record that admission.
 3. Form reading.  Label-reasoning contradictions (a vote word that
    contradicts the sentence beside it) mark the unstable qwen3-30b
    variants.  Prose determinism does not predict vote instability.
@@ -100,7 +100,7 @@ levers are ranked:
    burden logic the panel will converge on, in the direction the
    record supports.
 
-## What Does Not Work
+## Other Tested Conditions
 
 Sympathy framing moved no votes against weak proof.  Damages anchors
 moved no awards.  Verbal voir dire questions predicted nothing.

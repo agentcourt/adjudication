@@ -100,7 +100,7 @@ jq --arg member "$member" '
 
 ## Output
 
-Run output contains `run.json`, `state.json`, `transcript.md`, `digest.md`, `events.ndjson`, `work-notes.ndjson`, `evidence-manifest.json`, `evidence-store/`, process logs, and local-run metadata.  Council turn snapshots live under `council-turns/` when the run records replayable deliberation inputs.  Attested runs add launcher logs, progress logs, manifests, attestation files, verification logs, and output archives described in the [AAR Docker Image Runbook](Dockerfile.md).
+Run output contains `run.json`, `state.json`, `certificate.json`, `transcript.md`, `digest.md`, `events.ndjson`, `work-notes.ndjson`, `evidence-manifest.json`, `evidence-store/`, process logs, and local-run metadata.  Council turn snapshots live under `council-turns/` when the run records replayable deliberation inputs.  Attested runs add launcher logs, progress logs, manifests, attestation files, verification logs, and output archives described in the [AAR Docker Image Runbook](Dockerfile.md).
 
 ## License
 

@@ -1,4 +1,4 @@
-# Parameter Surface
+# Parameters
 
 `arbd` separates three classes of input that serve different purposes: procedural policy, complaint content, and runtime limits.  Procedural policy determines what the arbitration procedure allows and how council members are instructed to answer.  Complaint content states the question for one case.  Runtime limits constrain the infrastructure that runs the case, not the legal procedure itself.
 
@@ -28,8 +28,8 @@ The current implementation already keeps those classes separate in the code and 
 | Runtime | `max_evidence_read_bytes_per_opportunity` | Maximum total evidence bytes returned in one attorney opportunity | policy | Go |
 | Procedure | `max_reports_per_filing` | Maximum technical reports in one filing | policy | Lean and Go |
 | Procedure | `max_reports_per_side` | Maximum technical reports by one side across the whole case | policy | Lean |
-| Procedure | `max_report_title_bytes` | Maximum title size for one report | policy | Lean and Go |
-| Procedure | `max_report_summary_bytes` | Maximum summary size for one report | policy | Lean and Go |
+| Procedure | `max_report_title_bytes` | Maximum title size for one report | policy | Go |
+| Procedure | `max_report_summary_bytes` | Maximum summary size for one report | policy | Go |
 | Complaint | `question` | The disputed quantitative question | complaint | complaint parser |
 | Runtime | `council_llm_timeout_seconds` | Timeout for council turns | proceeding config | Go |
 | Runtime | `lawyer_turn_timeout_seconds` | Timeout for lawyer turns | proceeding config | Go |
@@ -50,7 +50,7 @@ Lean should continue to enforce procedural rules that affect the legal state: ph
 
 This split also determines persistence.  Policy values that affect the legal case are written into the arbitration state and therefore into record artifacts such as `run.json`, `state.json`, `evidence-manifest.json`, and the event log.  Runtime limits stay in proceeding config and appear in `runtime.json` rather than in the legal state.
 
-## Configuration Surface
+## Configuration
 
 The main configuration surface should remain one policy file, not a long list of unrelated CLI flags.  A single `--policy FILE` argument is enough for procedural policy.  The existing CLI can keep a small number of operational flags such as timeout values and output paths, plus narrow policy overrides such as `--council-size` and `--judgment-standard` when they are useful for testing.
 

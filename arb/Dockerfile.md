@@ -1,5 +1,13 @@
 # AAR Docker Image Runbook
 
+## Source And Deployment Status
+
+The deployment paths, AMI id, PCR values, and recorded successful runs below describe the June and July 2026 setup.  This review checked the local source on 2026-11-12.  The live host, AMI registration, S3 objects, and provider endpoints require separate checks.
+
+The current `pi-rootfs` build stage installs Pi but omits the MCP adapter required by the runtime default `/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter`.  The shared [Pi image](../common/pi-container/README.md) installs that adapter.  Image parity remains an open implementation issue before validating this source revision through the embedded Pi path.
+
+The Dockerfile clones `ADJUDICATION_REPO` at `ADJUDICATION_REF`, whose default is `arbattest`.  A build of another published branch needs an explicit `--build-arg ADJUDICATION_REF=BRANCH`.
+
 ## Scope
 
 This runbook covers the AAR base image from `arb/Dockerfile`, the AAR attested workload image from `arb/Dockerfile.glue`, and the attested exec run launched by `tools/run-aar.sh`.  The base image contains the compiled `aar` and `aarengine` binaries, the `adjudication` source tree, the Docker CLI, and an embedded Pi council root filesystem.  The attested workload image adds AWS CLI, `nitro-tpm-attest`, the TSS runtime libraries, and `attest/exec-container-entrypoint.sh`.
@@ -25,7 +33,7 @@ The exec input schema always reads `auth.json` and `keys.sh` from `INPUT_PREFIX`
 | Dev source checkout | `/home/ec2-user/adjudication-build-2361886` on `dev` | Source tree used for Docker builds on `dev`. |
 | Dev launcher directory | `/home/ec2-user/attest` on `dev` | Runtime directory for `exec.sh`, `run-aar.sh`, and helper scripts.  This directory is not the source-control checkout. |
 
-Use the `arbattest` branch in both `jsmorph/adjudication` and `jsmorph/attest`.  The current Docker-enabled exec AMI is `ami-011f957fe91cf7b81` in `us-east-2`.  Its expected PCR values are listed in the verification section and must be replaced when the exec AMI is rebuilt.
+Use the `arbattest` branch in both `jsmorph/adjudication` and `jsmorph/attest`.  The recorded Docker-enabled exec AMI is `ami-011f957fe91cf7b81` in `us-east-2`.  Its expected PCR values are listed in the verification section and must be replaced when the exec AMI is rebuilt.
 
 ## Dev Host And AWS Requirements
 
