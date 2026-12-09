@@ -106,7 +106,7 @@ Council sessions also expose:
 
 ## Wait Semantics
 
-`wait_for_opportunity` forwards to the service role API `/wait` endpoint for the session assignment.  It accepts `timeout_ms`, `after_version`, and `after_opportunity_id`.  `timeout_ms` defaults to 25 seconds and is capped at 25 seconds, leaving time for the MCP client to receive the response before its 30-second request limit.  Callers should repeat the tool call while the returned state is `waiting`.
+`wait_for_opportunity` forwards to the service role API `/wait` endpoint for the session assignment.  It accepts `timeout_ms`, `after_version`, and `after_opportunity_id`.  `timeout_ms` defaults to 25 seconds and is capped at 25 seconds.  Callers should repeat the tool call while the returned state is `waiting`.
 
 The returned structured content includes the AAR response plus adapter fields.  `state` is one of `ready`, `waiting`, `done`, `failed`, or `error`.  When AAR returns a wait version, the adapter copies it to `after_version`; when AAR returns a current opportunity id, the adapter copies it to `after_opportunity_id`.
 
