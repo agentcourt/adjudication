@@ -16,9 +16,6 @@ Opened 2026-07-28 from a repository review and two live ARB runs on branch
 | --- | --- |
 | Per-principal MCP authorization | Define how credentials limit case, role, and council-member assignments.  Current bearer tokens grant server-wide access. |
 | Protective-order file access | Define how an order's scope and target restrict file lists, text reads, byte reads, attachments, artifacts, and record views. |
-| Embedded Pi image parity | Include the existing runtime MCP adapter in the three embedded image builds and test that image path. |
-| ADC proof files outside the maintained root | Repair, classify, or remove the 15 failing modules after deciding their maintenance scope. |
-| VMCP startup log errors | Distinguish a missing new log from permission and I/O failures. |
 
 The [review findings](review.md#2026-11-12) record source evidence and test results.
 
