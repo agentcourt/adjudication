@@ -41,7 +41,9 @@ theorem replayTransitions_concat_ok
           cases hReplay
       | ok next =>
           rw [hFirst] at hReplay
-          simpa using ih next hReplay
+          have hRest := ih next hReplay
+          rw [List.concat_eq_append] at hRest
+          exact hRest
 
 theorem replayTransitions_success_reachableFrom_of_base
     (base current target : CourtState)
@@ -101,7 +103,8 @@ theorem replayCertificate_success_components
       cases hReplay
   | ok start =>
       have hTransitions : replayTransitions start transitions = .ok target := by
-        simpa [hInitial] using hReplay
+        rw [hInitial] at hReplay
+        exact hReplay
       exact ⟨start, rfl, hTransitions⟩
 
 theorem replayCertificate_success_reachableFrom

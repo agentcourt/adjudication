@@ -438,7 +438,7 @@ theorem continueDeliberation_closed_demonstrated_sound
       hCont.symm.trans hExact
     simpa using hOk
   subst t
-  simpa [demonstratedOutcomeSound, stateWithCase] using hSound
+  simpa [demonstratedOutcomeSound, stateWithCase] using! hSound
 
 /--
 If deliberation closes a case as `not_demonstrated`, the closed state records
@@ -484,7 +484,7 @@ theorem continueDeliberation_closed_not_demonstrated_sound
       hCont.symm.trans hExact
     simpa using hOk
   subst t
-  simpa [notDemonstratedOutcomeSound, stateWithCase] using hSound
+  simpa [notDemonstratedOutcomeSound, stateWithCase] using! hSound
 
 /--
 If deliberation closes a case as `no_majority`, neither side reached the vote
@@ -528,7 +528,7 @@ theorem continueDeliberation_closed_no_majority_sound
     simpa using hOk
   subst t
   simpa [noMajorityOutcomeSound, stateWithCase, DeliberationSummary.noMajoritySound,
-    DeliberationSummary.noMajorityClosureReason, deliberationSummaryForCase] using hSummarySound
+    DeliberationSummary.noMajorityClosureReason, deliberationSummaryForCase] using! hSummarySound
 
 /--
 An opening-statement step never closes the case.
@@ -780,7 +780,7 @@ theorem step_submit_evidence_phase_ne_closed
                   let total := submittedEvidenceCountForRole s.case.submitted_evidence expectedRole + 1
                   requireCountWithinLimit "submitted_evidence for this side" total s.policy.max_submitted_evidence_per_side
                   pure <| stateWithCase s (appendSubmittedEvidence s.case evidence)) = .ok t := by
-            simpa [submitEvidence, hArgs, hRebuttals, hEmpty] using hSubmit
+            simpa [submitEvidence, hArgs, hRebuttals, hEmpty] using! hSubmit
           change Except.error "rebuttal evidence is closed" = .ok t at hClosed
           cases hClosed
     · by_cases hSurrebuttals : s.case.phase = "surrebuttals"
@@ -802,7 +802,7 @@ theorem step_submit_evidence_phase_ne_closed
                     let total := submittedEvidenceCountForRole s.case.submitted_evidence expectedRole + 1
                     requireCountWithinLimit "submitted_evidence for this side" total s.policy.max_submitted_evidence_per_side
                     pure <| stateWithCase s (appendSubmittedEvidence s.case evidence)) = .ok t := by
-              simpa [submitEvidence, hArgs, hRebuttals, hSurrebuttals, hEmpty] using hSubmit
+              simpa [submitEvidence, hArgs, hRebuttals, hSurrebuttals, hEmpty] using! hSubmit
             change Except.error "surrebuttal evidence is closed" = .ok t at hClosed
             cases hClosed
       · have hClosed :
@@ -820,7 +820,7 @@ theorem step_submit_evidence_phase_ne_closed
                 let total := submittedEvidenceCountForRole s.case.submitted_evidence expectedRole + 1
                 requireCountWithinLimit "submitted_evidence for this side" total s.policy.max_submitted_evidence_per_side
                 pure <| stateWithCase s (appendSubmittedEvidence s.case evidence)) = .ok t := by
-            simpa [submitEvidence, hArgs, hRebuttals, hSurrebuttals] using hSubmit
+            simpa [submitEvidence, hArgs, hRebuttals, hSurrebuttals] using! hSubmit
         change Except.error
           "submitted evidence is allowed only in arguments, rebuttals, and surrebuttals" = .ok t at hClosed
         cases hClosed

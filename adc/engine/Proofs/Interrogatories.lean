@@ -67,6 +67,8 @@ theorem step_finalize_interrogatories_requires_prior_service :
   native_decide
 
 theorem step_serve_interrogatories_enforces_local_rule_limit :
-    stepErrorMessage (step (interrogatoryState) serveInterrogatoriesAction) =
+    let s := interrogatoryState
+    let s := { s with policy := { s.policy with max_interrogatory_sets_per_side := 0 } }
+    stepErrorMessage (step s serveInterrogatoriesAction) =
       "LOCAL_RULE_LIMIT_EXCEEDED|limit_key=discovery.interrogatory_sets_per_side|actor=plaintiff|phase=discovery|attempted=1|allowed=0|detail=interrogatory_set_count" := by
   native_decide

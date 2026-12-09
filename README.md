@@ -75,7 +75,7 @@ The manuals document commands, services, HTTP APIs, MCP adapters, attested execu
 | Requirement | Purpose |
 | --- | --- |
 | Go `1.25` | Builds the Go runtimes. |
-| Lean `4.27.0` and `lake` | Build the Lean engines and proof trees. |
+| Lean `4.36.0` and `lake` | Build the Lean engines and proof trees. |
 | `make` | Runs build, test, proof, and example targets in each system directory. |
 | `uv` | Runs the model-pool Python tools, which carry inline script metadata. |
 | Docker | Runs the included OpenClaw lawyer containers and builds attested workload images. |

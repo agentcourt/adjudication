@@ -1069,6 +1069,6 @@ theorem failOpportunity_same_round_preserves_noSubstantiveOutcomeViable
     exact hMid
   · rcases hParty with ⟨failure, rfl, _hNotClosed, _hNotDeliberation,
       _hFailureType, _hFailureRole, _hFailurePhase⟩
-    simpa [deliberationSummary, deliberationSummaryForCase, stateWithCase] using hNoViable
+    simpa [deliberationSummary, deliberationSummaryForCase, stateWithCase] using! hNoViable
 
 end ArbProofs

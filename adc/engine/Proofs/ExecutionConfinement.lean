@@ -73,7 +73,8 @@ theorem tool_execution_closing_case_blocks_followup_decisions
   · exact
       applyDecision_tool_success_exact_action
         req opportunity hcurrent hversion hid hrole htool hempty hallowed hviol
-  · simp [hstep]
+  · simp only [String.Slice.toString_eq] at hstep
+    simp [hstep]
     apply applyDecision_closed_case_returns_no_current_opportunity
     · exact hclosed
     · rfl

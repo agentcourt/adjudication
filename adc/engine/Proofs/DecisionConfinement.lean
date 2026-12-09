@@ -76,6 +76,7 @@ theorem applyDecisionAtOpportunity_pass_success_shape
         { result_kind := "pass_recorded"
         , state := some (recordOpportunityPassFor state opportunity)
         , action := none } := by
+  simp only [String.Slice.toString_eq] at hpass
   simp [applyDecisionAtOpportunity, hpass, hmay]
   rfl
 
@@ -156,10 +157,10 @@ theorem applyDecisionAtOpportunity_tool_success_exact_action
             { action_type := (match decision.tool_name with | some name => name.trimAscii.toString | none => "")
             , actor_role := opportunity.role
             , payload := applyPayloadDefaults (decision.payload.getD Lean.Json.null) opportunity.constraints } } := by
+  simp only [String.Slice.toString_eq] at htool
   cases hname : decision.tool_name with
   | none =>
       simp [hname] at hempty
-      cases hempty
   | some name =>
       simp [hname] at hempty hallowed
       have hnotpass : decision.kind.trimAscii.toString ≠ "pass" := by

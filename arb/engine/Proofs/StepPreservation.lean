@@ -79,7 +79,7 @@ theorem step_record_opening_statement_result
                 pure <| stateWithCase s
                   (addFiling s.case "openings"
                     (if s.case.openings.isEmpty then "plaintiff" else "defendant") text)) = .ok t := by
-            simpa using hStep'
+            simpa using! hStep'
           cases hTextCheck :
               requireTextWithinLimit "opening statement" (trimString rawText) s.policy.max_opening_chars with
           | error err =>
@@ -203,7 +203,7 @@ theorem step_deliver_closing_statement_result
                 pure <| stateWithCase s
                   (addFiling s.case "closings"
                     (if s.case.closings.isEmpty then "plaintiff" else "defendant") text)) = .ok t := by
-            simpa using hStep'
+            simpa using! hStep'
           cases hTextCheck :
               requireTextWithinLimit "closing statement" (trimString rawText) s.policy.max_closing_chars with
           | error err =>
@@ -326,7 +326,7 @@ theorem parseOfferedEvidenceEntry_role
                   role := role
                   evidence_id := trimString rawFileId
                   label := getOptionalString entry "label" }) = .ok item := by
-        simpa [Except.bind] using hParse
+        simpa [Except.bind] using! hParse
       by_cases hEmpty : trimString rawFileId = ""
       · have : False := by
           have hBad : (Except.error "offered_evidence entry requires evidence_id" : Except String OfferedEvidence) = .ok item := by
@@ -431,7 +431,7 @@ theorem parseTechnicalReportEntry_role
                       role := role
                       title := trimString rawTitle
                       summary := trimString rawSummary }) = .ok item := by
-            simpa [Except.bind] using hParse
+            simpa [Except.bind] using! hParse
           by_cases hTitleEmpty : trimString rawTitle = ""
           · have : False := by
               have hBad : (Except.error "technical_reports entry requires title" : Except String TechnicalReport) = .ok item := by
@@ -593,7 +593,7 @@ theorem recordMeritsSubmission_with_materials_result
                     (addFiling s.case phase expectedRole (trimString rawText))
                     offered
                     reports)) = .ok t := by
-            simpa using hSubmit'
+            simpa using! hSubmit'
           cases hTextCheck : requireTextWithinLimit textLabel (trimString rawText) limit with
           | error err =>
               simp [hTextCheck] at hSubmit''
@@ -626,7 +626,7 @@ theorem recordMeritsSubmission_with_materials_result
                                 (addFiling s.case phase expectedRole (trimString rawText))
                                 offered
                                 reports)) = .ok t := by
-                        simpa [Except.bind] using hSubmit''
+                        simpa [Except.bind] using! hSubmit''
                       cases hOfferedPer :
                           requireCountWithinLimit "offered_evidence" offered.length s.policy.max_exhibits_per_filing with
                       | error err =>
@@ -654,7 +654,7 @@ theorem recordMeritsSubmission_with_materials_result
                                         (addFiling s.case phase expectedRole (trimString rawText))
                                         offered
                                         reports)) = .ok t := by
-                                simpa [Except.bind] using hSubmit'''
+                                simpa [Except.bind] using! hSubmit'''
                               cases hOfferedSide :
                                   requireCountWithinLimit "offered_evidence for this side" totalOffered s.policy.max_exhibits_per_side with
                               | error err =>
@@ -760,7 +760,7 @@ theorem recordMeritsSubmission_with_materials_details
                     (addFiling s.case phase expectedRole (trimString rawText))
                     offered
                     reports)) = .ok t := by
-            simpa using hSubmit'
+            simpa using! hSubmit'
           cases hTextCheck : requireTextWithinLimit textLabel (trimString rawText) limit with
           | error err =>
               simp [hTextCheck] at hSubmit''
@@ -793,7 +793,7 @@ theorem recordMeritsSubmission_with_materials_details
                                 (addFiling s.case phase expectedRole (trimString rawText))
                                 offered
                                 reports)) = .ok t := by
-                        simpa [Except.bind] using hSubmit''
+                        simpa [Except.bind] using! hSubmit''
                       cases hOfferedPer :
                           requireCountWithinLimit "offered_evidence" offered.length s.policy.max_exhibits_per_filing with
                       | error err =>
@@ -821,7 +821,7 @@ theorem recordMeritsSubmission_with_materials_details
                                         (addFiling s.case phase expectedRole (trimString rawText))
                                         offered
                                         reports)) = .ok t := by
-                                simpa [Except.bind] using hSubmit'''
+                                simpa [Except.bind] using! hSubmit'''
                               cases hOfferedSide :
                                   requireCountWithinLimit "offered_evidence for this side" totalOffered s.policy.max_exhibits_per_side with
                               | error err =>
@@ -912,7 +912,7 @@ theorem recordMeritsSubmission_without_materials_result
                 requireTextWithinLimit textLabel text limit
                 requireNoSupplementalMaterials payload
                 pure <| stateWithCase s (addFiling s.case phase expectedRole (trimString rawText))) = .ok t := by
-            simpa using hSubmit'
+            simpa using! hSubmit'
           cases hTextCheck : requireTextWithinLimit textLabel (trimString rawText) limit with
           | error err =>
               simp [hTextCheck] at hSubmit''
@@ -1301,7 +1301,7 @@ theorem step_submit_evidence_preserves_material_limits
   have hSubmit : submitEvidence s action.actor_role action.payload = .ok t := by
     simpa [stepCore, hType] using hStep
   rcases submitEvidence_result s t action.actor_role action.payload hSubmit with ⟨evidence, rfl⟩
-  simpa [stateWithCase] using appendSubmittedEvidence_preserves_material_limits s evidence hLimits
+  simpa [stateWithCase] using! appendSubmittedEvidence_preserves_material_limits s evidence hLimits
 
 /--
 A successful surrebuttal step preserves the merits-sequence invariant.
@@ -1674,7 +1674,7 @@ theorem step_submit_council_vote_result
               let rationale := getOptionalString action.payload "rationale"
               have hRecord :
                   recordCouncilVote s memberId vote rationale = .ok t := by
-                simpa [memberId, vote, rationale] using hStep'
+                simpa [memberId, vote, rationale] using! hStep'
               have hPhase : s.case.phase = "deliberation" := by
                 by_cases hDelib : s.case.phase = "deliberation"
                 · exact hDelib
@@ -1682,37 +1682,37 @@ theorem step_submit_council_vote_result
                   simp [recordCouncilVote, hClosed] at hRecord
                   cases hRecord
               unfold recordCouncilVote at hRecord
-              rw [if_neg (by simp [hPhase])] at hRecord
+              rw [ite_eq_right (by simp [hPhase])] at hRecord
               cases hKnown :
                   s.case.council_members.any (fun member => member.member_id = memberId) with
               | false =>
-                  rw [if_pos (by simp [hKnown])] at hRecord
+                  rw [ite_eq_left (by simp [hKnown])] at hRecord
                   cases hRecord
               | true =>
-                  rw [if_neg (by simp [hKnown])] at hRecord
+                  rw [ite_eq_right (by simp [hKnown])] at hRecord
                   cases hSeated :
                       s.case.council_members.any
                         (fun member => member.member_id = memberId && memberIsSeated member) with
                   | false =>
-                      rw [if_pos (by simp [hSeated])] at hRecord
+                      rw [ite_eq_left (by simp [hSeated])] at hRecord
                       cases hRecord
                   | true =>
-                      rw [if_neg (by simp [hSeated])] at hRecord
+                      rw [ite_eq_right (by simp [hSeated])] at hRecord
                       cases hVoteValid :
                           (trimString vote != "demonstrated" &&
                             trimString vote != "not_demonstrated") with
                       | true =>
-                          rw [if_pos (by simp [hVoteValid])] at hRecord
+                          rw [ite_eq_left (by simp [hVoteValid])] at hRecord
                           cases hRecord
                       | false =>
-                          rw [if_neg (by simp [hVoteValid])] at hRecord
+                          rw [ite_eq_right (by simp [hVoteValid])] at hRecord
                           let votes := currentRoundVotes s.case
                           cases hAlready : votes.any (fun existing => existing.member_id = memberId) with
                           | true =>
-                              rw [if_pos (by simp [votes, hAlready])] at hRecord
+                              rw [ite_eq_left (by simp [votes, hAlready])] at hRecord
                               cases hRecord
                           | false =>
-                              rw [if_neg (by simp [votes, hAlready])] at hRecord
+                              rw [ite_eq_right (by simp [votes, hAlready])] at hRecord
                               exact ⟨memberId, vote, rationale, hPhase, hRecord⟩
 
 /--
@@ -1777,7 +1777,7 @@ private theorem step_submit_council_vote_details_core
               let rationale := getOptionalString action.payload "rationale"
               have hRecord :
                   recordCouncilVote s memberId vote rationale = .ok t := by
-                simpa [memberId, vote, rationale] using hStep'
+                simpa [memberId, vote, rationale] using! hStep'
               have hPhase : s.case.phase = "deliberation" := by
                 by_cases hDelib : s.case.phase = "deliberation"
                 · exact hDelib
@@ -1785,37 +1785,37 @@ private theorem step_submit_council_vote_details_core
                   simp [recordCouncilVote, hClosed] at hRecord
                   cases hRecord
               unfold recordCouncilVote at hRecord
-              rw [if_neg (by simp [hPhase])] at hRecord
+              rw [ite_eq_right (by simp [hPhase])] at hRecord
               cases hKnown :
                   s.case.council_members.any (fun member => member.member_id = memberId) with
               | false =>
-                  rw [if_pos (by simp [hKnown])] at hRecord
+                  rw [ite_eq_left (by simp [hKnown])] at hRecord
                   cases hRecord
               | true =>
-                  rw [if_neg (by simp [hKnown])] at hRecord
+                  rw [ite_eq_right (by simp [hKnown])] at hRecord
                   cases hSeated :
                       s.case.council_members.any
                         (fun member => member.member_id = memberId && memberIsSeated member) with
                   | false =>
-                      rw [if_pos (by simp [hSeated])] at hRecord
+                      rw [ite_eq_left (by simp [hSeated])] at hRecord
                       cases hRecord
                   | true =>
-                      rw [if_neg (by simp [hSeated])] at hRecord
+                      rw [ite_eq_right (by simp [hSeated])] at hRecord
                       cases hVoteValid :
                           (trimString vote != "demonstrated" &&
                             trimString vote != "not_demonstrated") with
                       | true =>
-                          rw [if_pos (by simp [hVoteValid])] at hRecord
+                          rw [ite_eq_left (by simp [hVoteValid])] at hRecord
                           cases hRecord
                       | false =>
-                          rw [if_neg (by simp [hVoteValid])] at hRecord
+                          rw [ite_eq_right (by simp [hVoteValid])] at hRecord
                           let votes := currentRoundVotes s.case
                           cases hAlready : votes.any (fun existing => existing.member_id = memberId) with
                           | true =>
-                              rw [if_pos (by simp [votes, hAlready])] at hRecord
+                              rw [ite_eq_left (by simp [votes, hAlready])] at hRecord
                               cases hRecord
                           | false =>
-                              rw [if_neg (by simp [votes, hAlready])] at hRecord
+                              rw [ite_eq_right (by simp [votes, hAlready])] at hRecord
                               have hMemberSeated :
                                   memberId ∈ councilMemberIds (seatedCouncilMembers s.case) := by
                                 rcases List.any_eq_true.mp hSeated with ⟨member, hMemberMem, hSeatPair⟩
@@ -1956,7 +1956,7 @@ theorem step_remove_council_member_result
               let status := rawStatus
               have hRemove :
                   removeCouncilMember s memberId status = .ok t := by
-                simpa [memberId, status] using hStep'
+                simpa [memberId, status] using! hStep'
               have hPhase : s.case.phase = "deliberation" := by
                 by_cases hDelib : s.case.phase = "deliberation"
                 · exact hDelib
@@ -1964,22 +1964,22 @@ theorem step_remove_council_member_result
                   simp [removeCouncilMember, hClosed] at hRemove
                   cases hRemove
               unfold removeCouncilMember at hRemove
-              rw [if_neg (by simp [hPhase])] at hRemove
+              rw [ite_eq_right (by simp [hPhase])] at hRemove
               cases hKnown :
                   s.case.council_members.any (fun member => member.member_id = memberId) with
               | false =>
-                  rw [if_pos (by simp [hKnown])] at hRemove
+                  rw [ite_eq_left (by simp [hKnown])] at hRemove
                   cases hRemove
               | true =>
-                  rw [if_neg (by simp [hKnown])] at hRemove
+                  rw [ite_eq_right (by simp [hKnown])] at hRemove
                   cases hSeated :
                       s.case.council_members.any
                         (fun member => member.member_id = memberId && memberIsSeated member) with
                   | false =>
-                      rw [if_pos (by simp [hSeated])] at hRemove
+                      rw [ite_eq_left (by simp [hSeated])] at hRemove
                       cases hRemove
                   | true =>
-                      rw [if_neg (by simp [hSeated])] at hRemove
+                      rw [ite_eq_right (by simp [hSeated])] at hRemove
                       let votes := currentRoundVotes s.case
                       cases hAlready : votes.any (fun existing => existing.member_id = memberId) with
                       | true =>
@@ -2059,7 +2059,7 @@ theorem step_remove_council_member_details
               let status := rawStatus
               have hRemove :
                   removeCouncilMember s memberId status = .ok t := by
-                simpa [memberId, status] using hStep'
+                simpa [memberId, status] using! hStep'
               have hPhase : s.case.phase = "deliberation" := by
                 by_cases hDelib : s.case.phase = "deliberation"
                 · exact hDelib
@@ -2067,22 +2067,22 @@ theorem step_remove_council_member_details
                   simp [removeCouncilMember, hClosed] at hRemove
                   cases hRemove
               unfold removeCouncilMember at hRemove
-              rw [if_neg (by simp [hPhase])] at hRemove
+              rw [ite_eq_right (by simp [hPhase])] at hRemove
               cases hKnown :
                   s.case.council_members.any (fun member => member.member_id = memberId) with
               | false =>
-                  rw [if_pos (by simp [hKnown])] at hRemove
+                  rw [ite_eq_left (by simp [hKnown])] at hRemove
                   cases hRemove
               | true =>
-                  rw [if_neg (by simp [hKnown])] at hRemove
+                  rw [ite_eq_right (by simp [hKnown])] at hRemove
                   cases hSeated :
                       s.case.council_members.any
                         (fun member => member.member_id = memberId && memberIsSeated member) with
                   | false =>
-                      rw [if_pos (by simp [hSeated])] at hRemove
+                      rw [ite_eq_left (by simp [hSeated])] at hRemove
                       cases hRemove
                   | true =>
-                      rw [if_neg (by simp [hSeated])] at hRemove
+                      rw [ite_eq_right (by simp [hSeated])] at hRemove
                       let votes := currentRoundVotes s.case
                       cases hAlready : votes.any (fun existing => existing.member_id = memberId) with
                       | true =>
@@ -2173,46 +2173,46 @@ theorem failCouncilMemberOpportunity_result
           member) }
   by_cases hPhase : s.case.phase = "deliberation"
   · unfold failCouncilMemberOpportunity at hFail
-    rw [if_neg (by simp [hPhase])] at hFail
+    rw [ite_eq_right (by simp [hPhase])] at hFail
     by_cases hMemberEmpty : memberId = ""
-    · rw [if_pos hMemberEmpty] at hFail
+    · rw [ite_eq_left hMemberEmpty] at hFail
       change (throw "council opportunity failure requires member_id" :
         Except String ArbitrationState) = .ok t at hFail
       cases hFail
-    · rw [if_neg hMemberEmpty] at hFail
+    · rw [ite_eq_right hMemberEmpty] at hFail
       by_cases hReasonEmpty : reason = ""
-      · rw [if_pos hReasonEmpty] at hFail
+      · rw [ite_eq_left hReasonEmpty] at hFail
         change (throw "opportunity failure requires reason" :
           Except String ArbitrationState) = .ok t at hFail
         cases hFail
-      · rw [if_neg hReasonEmpty] at hFail
+      · rw [ite_eq_right hReasonEmpty] at hFail
         cases hKnown : s.case.council_members.any (fun member => member.member_id = memberId) with
         | false =>
-            rw [if_pos (by simp [hKnown])] at hFail
+            rw [ite_eq_left (by simp [hKnown])] at hFail
             change (throw (toString "unknown council member: " ++ toString memberId) :
               Except String ArbitrationState) = .ok t at hFail
             cases hFail
         | true =>
-            rw [if_neg (by simp [hKnown])] at hFail
+            rw [ite_eq_right (by simp [hKnown])] at hFail
             cases hSeated :
                 s.case.council_members.any
                   (fun member => member.member_id = memberId && memberIsSeated member) with
             | false =>
-                rw [if_pos (by simp [hSeated])] at hFail
+                rw [ite_eq_left (by simp [hSeated])] at hFail
                 change (throw (toString "council member is not seated: " ++
                   toString memberId) : Except String ArbitrationState) = .ok t at hFail
                 cases hFail
             | true =>
-                rw [if_neg (by simp [hSeated])] at hFail
+                rw [ite_eq_right (by simp [hSeated])] at hFail
                 let votes := currentRoundVotes s.case
                 cases hAlready : votes.any (fun vote => vote.member_id = memberId) with
                 | true =>
-                    rw [if_pos (by simp [votes, hAlready])] at hFail
+                    rw [ite_eq_left (by simp [votes, hAlready])] at hFail
                     change (throw (toString "cannot fail council member after current-round vote: " ++
                       toString memberId) : Except String ArbitrationState) = .ok t at hFail
                     cases hFail
                 | false =>
-                    rw [if_neg (by simp [votes, hAlready])] at hFail
+                    rw [ite_eq_right (by simp [votes, hAlready])] at hFail
                     have hMemberSeated :
                         memberId ∈ councilMemberIds (seatedCouncilMembers s.case) := by
                       rcases List.any_eq_true.mp hSeated with ⟨member, hMemberMem, hSeatPair⟩
@@ -2250,7 +2250,7 @@ theorem failCouncilMemberOpportunity_result
   · have hNotDelib : (s.case.phase != "deliberation") = true := by
       simpa using hPhase
     unfold failCouncilMemberOpportunity at hFail
-    rw [if_pos hNotDelib] at hFail
+    rw [ite_eq_left hNotDelib] at hFail
     change (throw "council opportunity failure is allowed only in deliberation" :
       Except String ArbitrationState) = .ok t at hFail
     cases hFail

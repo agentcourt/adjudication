@@ -27,9 +27,9 @@ theorem resolution_roundtrip (r : Resolution) :
   cases r <;> rfl
 
 theorem nat_roundtrip (n : Nat) : decNat (encNat n) = .ok n := by
-  show (if h : 0 ≤ (n : Int) then Except.ok (Int.toNat n) else
+  show (if 0 ≤ (n : Int) then Except.ok (Int.toNat n) else
     Except.error "number must be a natural") = .ok n
-  rw [dif_pos (by exact Int.natCast_nonneg n)]
+  rw [ite_eq_left (by exact Int.natCast_nonneg n)]
   simp
 
 theorem mapM_map_roundtrip

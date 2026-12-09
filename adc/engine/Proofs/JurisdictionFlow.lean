@@ -289,7 +289,7 @@ theorem defective_filed_case_rule12_available_but_not_actionable :
     applyDecisionErrorCodeForFlow (applyDecision defectiveFiledWrongRoleRule12ReqForFlow) = "WRONG_ROLE" := by
   constructor
   · exact (openOpportunities_defective_filed_case_keep_rule12_while_selecting_judge).2
-  · simpa [defectiveFiledWrongRoleRule12ReqForFlow, applyDecisionErrorCodeForFlow] using
+  · exact
       applyDecision_wrong_role_of_current_opportunity_returns_wrong_role
         defectiveFiledStateForFlow
         defectiveFiledRolesForFlow

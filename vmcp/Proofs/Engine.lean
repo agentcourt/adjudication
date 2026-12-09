@@ -187,7 +187,7 @@ theorem checkCertificate_ok_reachable
       simp only [hReplay] at h
       by_cases hEq : final = claimed
       · exact ⟨actions, hEq ▸ hReplay⟩
-      · rw [if_neg hEq] at h
+      · rw [ite_eq_right hEq] at h
         simp at h
 
 /-- Every resolution an accepted certificate claims is backed by its

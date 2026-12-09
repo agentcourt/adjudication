@@ -61,7 +61,7 @@ theorem selectLowestPriorityOpportunity_append_last_if_strictly_lower
         intro a ha
         exact hlower a (by simp [ha])
       unfold selectLowestPriorityOpportunity?
-      simpa using foldl_select_some_current_append_target tail head target hhead htail
+      exact foldl_select_some_current_append_target tail head target hhead htail
 
 /-
 This is the selector theorem worth keeping.  It states the engine's ordering

@@ -149,7 +149,8 @@ theorem remainingDeliberationSteps_appendSupplementalMaterials
         (stateWithCase s (appendSupplementalMaterials s.case offered reports)) =
       remainingDeliberationSteps s := by
   unfold remainingDeliberationSteps seatedCouncilMemberCount seatedCouncilMembers currentRoundVotes
-  simp [stateWithCase, appendSupplementalMaterials]
+    stateWithCase appendSupplementalMaterials
+  simp
 
 theorem remainingDeliberationSteps_appendSubmittedEvidence
     (s : ArbitrationState)
@@ -166,7 +167,8 @@ theorem remainingDeliberationSteps_phase_update
     remainingDeliberationSteps (stateWithCase s { s.case with phase := phase }) =
       remainingDeliberationSteps s := by
   unfold remainingDeliberationSteps seatedCouncilMemberCount seatedCouncilMembers currentRoundVotes
-  simp [stateWithCase]
+    stateWithCase
+  simp
 
 /--
 Away from `closed`, the step budget splits into its merits and deliberation
@@ -693,7 +695,7 @@ theorem step_record_opening_statement_decreases_remainingStepBudget
   rw [remainingStepBudget_of_phase_ne_closed s (by simp [hPhase]) hSourceNotFailed]
   rw [hDelib]
   rw [hEvidenceBudget]
-  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using!
     congrArg (fun n => remainingSubmittedEvidenceSteps s + n + remainingDeliberationSteps s) hMerits
 
 theorem step_submit_argument_decreases_remainingStepBudget
@@ -793,7 +795,7 @@ theorem step_submit_argument_decreases_remainingStepBudget
   rw [remainingStepBudget_of_phase_ne_closed s (by simp [hPhase]) hSourceNotFailed]
   rw [hDelib]
   rw [hEvidenceBudget]
-  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using!
     congrArg (fun n => remainingSubmittedEvidenceSteps s + n + remainingDeliberationSteps s) hMerits
 
 theorem step_submit_rebuttal_decreases_remainingStepBudget
@@ -857,7 +859,7 @@ theorem step_submit_rebuttal_decreases_remainingStepBudget
               reports)) =
         remainingDeliberationSteps s := by
     unfold remainingDeliberationSteps seatedCouncilMemberCount seatedCouncilMembers currentRoundVotes at *
-    simpa [stateWithCase, appendSupplementalMaterials] using hDelib1
+    simpa [stateWithCase, appendSupplementalMaterials] using! hDelib1
   have hTarget :
       (stateWithCase s
         (appendSupplementalMaterials
@@ -881,7 +883,7 @@ theorem step_submit_rebuttal_decreases_remainingStepBudget
   rw [remainingStepBudget_of_phase_ne_closed s (by simp [hPhase]) hSourceNotFailed]
   rw [hDelib]
   rw [hEvidenceBudget]
-  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using!
     congrArg (fun n => remainingSubmittedEvidenceSteps s + n + remainingDeliberationSteps s) hMerits
 
 theorem step_submit_surrebuttal_decreases_remainingStepBudget
@@ -944,7 +946,7 @@ theorem step_submit_surrebuttal_decreases_remainingStepBudget
         "defendant"
         (trimString rawText)
     unfold remainingDeliberationSteps seatedCouncilMemberCount seatedCouncilMembers currentRoundVotes at *
-    simpa [stateWithCase, appendSupplementalMaterials] using hDelib1
+    simpa [stateWithCase, appendSupplementalMaterials] using! hDelib1
   have hTarget :
       (stateWithCase s
         (appendSupplementalMaterials
@@ -968,7 +970,7 @@ theorem step_submit_surrebuttal_decreases_remainingStepBudget
   rw [remainingStepBudget_of_phase_ne_closed s (by simp [hPhase]) hSourceNotFailed]
   rw [hDelib]
   rw [hEvidenceBudget]
-  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using!
     congrArg (fun n => remainingSubmittedEvidenceSteps s + n + remainingDeliberationSteps s) hMerits
 
 theorem step_deliver_closing_statement_decreases_remainingStepBudget
@@ -1034,7 +1036,7 @@ theorem step_deliver_closing_statement_decreases_remainingStepBudget
   rw [remainingStepBudget_of_phase_ne_closed s (by simp [hPhase]) hSourceNotFailed]
   rw [hDelib]
   rw [hEvidenceBudget]
-  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+  simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using!
     congrArg (fun n => remainingSubmittedEvidenceSteps s + n + remainingDeliberationSteps s) hMerits
 
 /--
@@ -1096,7 +1098,7 @@ theorem step_pass_phase_opportunity_decreases_remainingStepBudget
             rw [remainingStepBudget_of_phase_ne_closed s (by simp [hRebuttals]) hSourceNotFailed]
             rw [hDelib]
             rw [hEvidenceBudget]
-            simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+            simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using!
               congrArg (fun n => remainingSubmittedEvidenceSteps s + n + remainingDeliberationSteps s) hMerits
   · by_cases hSurrebuttals : s.case.phase = "surrebuttals"
     · have hPass :
@@ -1138,7 +1140,7 @@ theorem step_pass_phase_opportunity_decreases_remainingStepBudget
               rw [remainingStepBudget_of_phase_ne_closed s (by simp [hSurrebuttals]) hSourceNotFailed]
               rw [hDelib]
               rw [hEvidenceBudget]
-              simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using
+              simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using!
                 congrArg (fun n => remainingSubmittedEvidenceSteps s + n + remainingDeliberationSteps s) hMerits
     · simp [stepCore, hType, hRebuttals, hSurrebuttals] at hStepCore
 
@@ -1866,7 +1868,7 @@ theorem step_submit_council_vote_decreases_remainingStepBudget
     exact remainingDeliberationSteps_appendCurrentRoundVote
       s memberId vote rationale hUnique hIntegrity hSeated hFresh
   have hSeatedBound : seatedCouncilMemberCount c1 ≤ s.policy.council_size := by
-    simpa [c1] using reachable_seatedCouncilMemberCount_le_councilSize s hs
+    simpa [c1] using! reachable_seatedCouncilMemberCount_le_councilSize s hs
   have hContBudget :
       remainingStepBudget t ≤ remainingStepBudget (stateWithCase s c1) := by
     exact continueDeliberation_does_not_increase_remainingStepBudget
