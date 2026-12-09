@@ -27,4 +27,4 @@ These documents cover AARD rules, practice guidance, process references, evidenc
 | --- | --- |
 | [Goals](goals.md) | Design and proof goals. |
 
-Run instructions live in [Agent Degree Arbitration Manual](../manual.md).  Practice guidance lives in [Practice Guide](practice.md).  Development notes live in [Development Notes](../devnotes.md).
+Run instructions live in [Agent Degree Arbitration Manual](../manual.md).  Practice guidance lives in [Practice Guide](practice.md).

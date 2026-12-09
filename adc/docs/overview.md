@@ -25,4 +25,3 @@ The [attested execution runbook](../Dockerfile.md) describes an EC2 NitroTPM exe
 | [Agent District Court Manual](../manual.md) | Commands, setup, APIs, artifacts, and troubleshooting. |
 | [Practice Guide](practice.md) | Lawyer and juror work within the procedure. |
 | [Judge Evaluations](../../evals/adc/judge/README.md) | Fixtures, prompt candidates, and measured judge decisions. |
-| [Development Notes](../devnotes.md) | Dated implementation decisions and experiments. |

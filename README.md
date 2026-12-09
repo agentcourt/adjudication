@@ -107,7 +107,6 @@ The system Makefiles build and test their runtimes.  Root `go test ./...` also c
 | Evals | [README](evals/README.md), [judge evals](evals/adc/judge/README.md), [judge eval plan](evals/adc/judge/plan.md). |
 | Model pools | [README](model-pool/README.md), [manual](model-pool/manual.md), [sampling runbook](model-pool/docs/sampling-runbook.md), [model inventory notes](model-pool/docs/model-inventory.md). |
 | Proofs | [Proof work status](docs/proof-notes.md), [VMCP design](docs/vmcp.md). |
-| Repository review | [Review findings](review.md), [open work](open.md), [development notes](devnotes.md). |
 | Web | [Web servers overview](web/README.md), [web runbook](web/runbook.md). |
 
 ## License

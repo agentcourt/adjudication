@@ -13,7 +13,6 @@ Use `model-pool/` as the working directory unless a command says otherwise.  Ope
 | [Model Pool Manual](manual.md) | Command reference, terminology, scoring model, endpoint-variant procedures, pool construction, and troubleshooting. |
 | [Documentation Index](docs/README.md) | Sampling runbook and model inventory notes. |
 | [Core20 Rubric](rubrics/core20.md) | Response schemas, deterministic checks, deliberation score, and operational metrics. |
-| [Development Notes](devnotes.md) | Development journal, rationale, and follow-up notes. |
 
 ## Quick Checks
 

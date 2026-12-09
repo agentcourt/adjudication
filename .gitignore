@@ -6,6 +6,8 @@ analysis.md
 
 /.bin/
 /.cache/
+/tmp/
+devnotes.md
 /run.sh
 /tmp-evals/
 /adc/run.sh
