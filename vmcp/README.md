@@ -30,7 +30,7 @@ drive/paths.sh
 
 The server reads envelope lines from stdin: `{"session": "s1", "payload": <JSON-RPC message>}`.  The envelope multiplexes several participants over one stdio pipe for ad hoc driving; it is the test transport, and one standard MCP stdio connection per participant can replace it without touching the pure layers.  A session authenticates through `initialize` with a `token` named in the config, which binds it to a role and, for council members, a member id.  Tool calls are stamped from that binding; client-supplied identity is ignored.  `vmcp verify --config C --log L --state S` replays the log through the engine and compares the result with the state file.
 
-The config, log, and state files form the replay record.  A passing `verify` shows that the recorded actions produce the claimed outcome under the engine's rules.  Attested execution or independent participant records establish provenance.
+The config, log, and state files form the replay record.  A passing `verify` shows that the recorded actions produce the claimed outcome under the engine's rules.  Attested execution or independent participant records establish provenance.  At startup, `vmcp serve` replays an existing log and starts a new case when the log file does not exist.  Any other read error stops the server, so it never appends to a log it could not read.
 
 ## Theorems
 

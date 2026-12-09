@@ -102,7 +102,10 @@ def serve (args : List String) : IO UInt32 := do
   | .error err => IO.eprintln s!"config: {err}"; return 1
   | .ok g0 => do
       -- Recover from an existing log by replaying it through the engine.
-      let logText ← try IO.FS.readFile logPath catch _ => pure ""
+      let logText ← try IO.FS.readFile logPath catch e =>
+        match e with
+        | .noFileOrDirectory .. => pure ""
+        | _ => throw e
       match parseLogActions logText with
       | .error err => IO.eprintln s!"log {logPath}: {err}"; return 1
       | .ok actions =>
