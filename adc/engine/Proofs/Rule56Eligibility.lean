@@ -16,8 +16,8 @@ theorem rule56WindowEligible_false_when_window_closed
   simp
 
 /-
-This theorem is the bridge between the helper lemmas in
-`Rule56WindowBasics.lean` and the higher-level opportunity machinery.  It
+This theorem is the bridge between the closed-window predicate and the
+higher-level opportunity machinery.  It
 states the exact semantic role of the closed-window predicate in the
 eligibility test.
 -/

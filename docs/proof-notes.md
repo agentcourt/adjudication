@@ -4,7 +4,7 @@ This note describes the checked-in proof targets, runtime replay verification, a
 
 ## Proof Coverage
 
-AAR's proof root imports all 38 proof modules.  The [source inventory](../arb/docs/proofstats.md) contains 667 theorem and lemma declarations across 21,338 lines.  ADC's maintained proof root imports 14 of its 69 proof files.  Its [source inventory](../adc/docs/proofstats.md) includes declarations outside that build.  AARD imports all eight proof files.
+AAR's proof root imports all 38 proof modules.  The [source inventory](../arb/docs/proofstats.md) contains 667 theorem and lemma declarations across 21,338 lines.  ADC's `Proofs` build compiles all 54 of its proof files through the module glob `Proofs.*`, and its [source inventory](../adc/docs/proofstats.md) counts the same files.  AARD imports all eight proof files.
 
 The engine proof sources contain no `sorry`, `axiom`, or `unsafe` declarations.  Concrete examples in the adjudication engines use `native_decide`.  VMCP's proof tree uses kernel-checked proofs without `native_decide`.
 

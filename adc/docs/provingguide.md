@@ -13,7 +13,7 @@ The engines use Lean `4.27.0`.  Their Lake files declare local libraries and exe
 | [ADC Proving Notes](proving.md) | Maintained proof target and deferred opportunity-id work. |
 | [Repository Proof Status](../../docs/proof-notes.md) | Replay and outcome proof boundaries across systems. |
 
-From a system directory, `make prove` runs `lake build Proofs` in `engine/`.  AAR and AARD import every proof module through that root.  ADC imports a maintained subset.  [Proof statistics](proofstats.md) and the [theorem catalog](theorems.md) inventory all ADC proof source files, including files outside that subset.
+From a system directory, `make prove` runs `lake build Proofs` in `engine/`.  AAR and AARD import every proof module through that root.  ADC's `Proofs` library uses the module glob `Proofs.*`, so the build compiles every file under `engine/Proofs/`.  [Proof statistics](proofstats.md) and the [theorem catalog](theorems.md) inventory the same files.
 
 For a single module, run `lake build Proofs.MODULE` from `engine/`.  On hosts with `leanrunner`, pass the Lake command through that runner with the toolchain path matching `lean-toolchain`.
 

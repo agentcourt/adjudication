@@ -43,7 +43,7 @@ def escape_cell(text: str) -> str:
 def write_md(path: Path, rows: list[tuple[str, str, str, str]]) -> None:
     with path.open("w", encoding="utf-8") as handle:
         handle.write("# Theorems\n\n")
-        handle.write("This catalog lists source declarations.  The [proof root](../engine/Proofs.lean) determines which modules the `Proofs` build checks.\n\n")
+        handle.write("This catalog lists source declarations.  The `Proofs` library in [the Lake configuration](../engine/lakefile.toml) determines which modules the `Proofs` build checks.\n\n")
         handle.write("| Theorem | File | Importance | Comment |\n")
         handle.write("|---|---|---|---|\n")
         for theorem, filename, importance, comment in rows:

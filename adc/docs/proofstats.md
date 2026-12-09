@@ -1,24 +1,24 @@
 # Proof Stats
 
-Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.  Counts describe source declarations.  The `Proofs` build checks modules imported by `engine/Proofs.lean`.
+Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.  Counts describe source declarations.  The `Proofs` library in `engine/lakefile.toml` determines which modules the `Proofs` build checks.
 
 ## Summary
 
 | Metric | Value |
 |---|---:|
-| Proof files | 69 |
-| Theorem and lemma declarations | 577 |
-| Total lines | 10385 |
-| Total bytes | 418023 |
+| Proof files | 54 |
+| Theorem and lemma declarations | 356 |
+| Total lines | 7271 |
+| Total bytes | 291790 |
 
 ## By Category
 
 | Category | Files | Declarations | Lines | Bytes |
 |---|---:|---:|---:|---:|
 | Basics | 5 | 27 | 295 | 12615 |
-| Domain | 3 | 25 | 260 | 11554 |
-| Flow/Invariants | 54 | 455 | 8826 | 352159 |
-| Validation | 7 | 70 | 1004 | 41695 |
+| Domain | 2 | 18 | 194 | 8719 |
+| Flow/Invariants | 44 | 283 | 6443 | 257333 |
+| Validation | 3 | 28 | 339 | 13123 |
 
 ## By File
 
@@ -30,7 +30,6 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Basics | StatusBasics.lean | 3 | 25 | 804 |
 | Basics | TimeBasics.lean | 6 | 61 | 2730 |
 | Domain | Contempt.lean | 11 | 144 | 6740 |
-| Domain | Jury.lean | 7 | 66 | 2835 |
 | Domain | Party.lean | 7 | 50 | 1979 |
 | Flow/Invariants | ApplyDecision.lean | 11 | 330 | 12068 |
 | Flow/Invariants | AvailableActionsPostJudgment.lean | 5 | 64 | 3366 |
@@ -49,16 +48,12 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | JudgmentEligibility.lean | 7 | 55 | 2045 |
 | Flow/Invariants | JurisdictionDismissal.lean | 3 | 105 | 3819 |
 | Flow/Invariants | JurisdictionFlow.lean | 11 | 477 | 21733 |
-| Flow/Invariants | JurisdictionScreening.lean | 16 | 359 | 15458 |
 | Flow/Invariants | JuryInstructions.lean | 6 | 84 | 3137 |
-| Flow/Invariants | JurySetup.lean | 6 | 84 | 3174 |
 | Flow/Invariants | LocalRuleOverrideStep.lean | 4 | 55 | 1948 |
 | Flow/Invariants | OpportunityClosure.lean | 1 | 142 | 5923 |
 | Flow/Invariants | OpportunityConfinement.lean | 3 | 217 | 9412 |
 | Flow/Invariants | OpportunitySelection.lean | 3 | 152 | 6633 |
 | Flow/Invariants | OrchestrationCore.lean | 10 | 132 | 4706 |
-| Flow/Invariants | PhaseClaim.lean | 88 | 1111 | 45559 |
-| Flow/Invariants | PhaseCompleteness.lean | 14 | 81 | 3210 |
 | Flow/Invariants | PhaseTransitionPlan.lean | 14 | 58 | 2188 |
 | Flow/Invariants | PostJudgmentMotions.lean | 7 | 97 | 3663 |
 | Flow/Invariants | ProtectiveOrders.lean | 6 | 80 | 3060 |
@@ -70,26 +65,16 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | RecentVerdictDerivation.lean | 7 | 295 | 15634 |
 | Flow/Invariants | RecentVoirDireLimits.lean | 5 | 157 | 5990 |
 | Flow/Invariants | Replay.lean | 7 | 128 | 4899 |
-| Flow/Invariants | RoleGuardsCritical.lean | 4 | 79 | 2479 |
 | Flow/Invariants | Rule11.lean | 3 | 68 | 2308 |
 | Flow/Invariants | Rule12.lean | 10 | 112 | 4697 |
 | Flow/Invariants | Rule37.lean | 7 | 84 | 3442 |
-| Flow/Invariants | Rule56.lean | 7 | 167 | 6429 |
 | Flow/Invariants | Rule56Eligibility.lean | 3 | 91 | 3480 |
 | Flow/Invariants | Rule56Lifecycle.lean | 4 | 145 | 6560 |
-| Flow/Invariants | Rule56WindowBasics.lean | 4 | 91 | 3684 |
 | Flow/Invariants | Rule68.lean | 6 | 115 | 3716 |
 | Flow/Invariants | RuleWindows.lean | 6 | 79 | 2762 |
 | Flow/Invariants | StateNonInterference.lean | 13 | 66 | 2490 |
 | Flow/Invariants | Stays.lean | 6 | 92 | 3181 |
-| Flow/Invariants | StepInvariants.lean | 22 | 265 | 9634 |
-| Flow/Invariants | StepPostconditions.lean | 6 | 63 | 2273 |
 | Flow/Invariants | TransitionCase.lean | 6 | 69 | 2552 |
-| Flow/Invariants | VoirDire.lean | 5 | 83 | 2926 |
-| Validation | ValidateAdvancePhase.lean | 8 | 100 | 4393 |
-| Validation | ValidateAdvancePhaseJury.lean | 3 | 43 | 2179 |
 | Validation | ValidateEnterJudgment.lean | 15 | 205 | 8087 |
-| Validation | ValidateHungAndBench.lean | 15 | 181 | 7272 |
 | Validation | ValidatePostJudgmentMotions.lean | 8 | 67 | 2579 |
-| Validation | ValidateRecordJuryVerdict.lean | 16 | 341 | 14728 |
 | Validation | ValidateTrialActionPhase.lean | 5 | 67 | 2457 |

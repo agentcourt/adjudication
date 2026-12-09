@@ -27,6 +27,8 @@ the engine means.  We are not changing the implementation yet.
 
 `make prove` should cover maintained theorems about the current engine.  The
 current proof root imports maintained theorem modules for current behavior.
+The `Proofs` library also compiles every other module under `engine/Proofs/`
+through the module glob `Proofs.*`, so `make prove` checks all of them.
 
 The current maintained set covers:
 

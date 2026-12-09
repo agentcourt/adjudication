@@ -45,7 +45,7 @@ category_for() {
   case "${PROFILE}" in
     adc)
       case "$base" in
-        Contempt.lean|Jury.lean|Party.lean)
+        Contempt.lean|Party.lean)
           printf 'Domain'
           ;;
         StatusBasics.lean|OverrideBasics.lean|LimitBasics.lean|EffectiveLimitBasics.lean|TimeBasics.lean)
@@ -169,7 +169,7 @@ sort -t$'\t' -k1,1 -k2,2 "$tmp_rows" > "$tmp_files"
 
 {
   printf '# Proof Stats\n\n'
-  printf 'Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.  Counts describe source declarations.  The `Proofs` build checks modules imported by `engine/Proofs.lean`.\n\n'
+  printf 'Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lemma)`.  Counts describe source declarations.  The `Proofs` library in `engine/lakefile.toml` determines which modules the `Proofs` build checks.\n\n'
 
   printf '## Summary\n\n'
   printf '| Metric | Value |\n'
