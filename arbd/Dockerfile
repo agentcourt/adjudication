@@ -3,6 +3,7 @@
 ARG ADJUDICATION_REPO=https://github.com/jsmorph/adjudication.git
 ARG ADJUDICATION_REF=arbattest
 ARG PI_CODING_AGENT_PACKAGE=@earendil-works/pi-coding-agent@0.78.0
+ARG PI_MCP_ADAPTER_PACKAGE=pi-mcp-adapter@2.11.0
 
 FROM golang:1.25-trixie AS build
 
@@ -37,6 +38,7 @@ RUN make build
 FROM debian:trixie-slim AS pi-rootfs
 
 ARG PI_CODING_AGENT_PACKAGE
+ARG PI_MCP_ADAPTER_PACKAGE
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -54,6 +56,8 @@ RUN apt-get update \
 RUN npm install -g node@22.19.0 \
     && node --version \
     && npm install -g "${PI_CODING_AGENT_PACKAGE}" \
+    && npm install --prefix /opt/pi-extensions/pi-mcp-adapter "${PI_MCP_ADAPTER_PACKAGE}" --legacy-peer-deps \
+    && chmod -R a+rX /opt/pi-extensions \
     && npm cache clean --force
 
 RUN useradd -m user \

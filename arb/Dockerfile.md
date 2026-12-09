@@ -4,7 +4,7 @@
 
 The deployment paths, AMI id, PCR values, and recorded successful runs below describe the June and July 2026 setup.  This review checked the local source on 2026-11-12.  The live host, AMI registration, S3 objects, and provider endpoints require separate checks.
 
-The current `pi-rootfs` build stage installs Pi but omits the MCP adapter required by the runtime default `/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter`.  The shared [Pi image](../common/pi-container/README.md) installs that adapter.  Image parity remains an open implementation issue before validating this source revision through the embedded Pi path.
+The `pi-rootfs` build stage installs Pi and the pinned `pi-mcp-adapter@2.11.0` under `/opt/pi-extensions/pi-mcp-adapter`, the same package and prefix as the shared [Pi image](../common/pi-container/README.md).  A build of this image from `main` on 2026-12-08 placed the adapter at the runtime default `/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter` in the embedded root filesystem.  No AAR run has yet used the embedded Pi image built from this source revision.
 
 The Dockerfile clones `ADJUDICATION_REPO` at `ADJUDICATION_REF`, whose default is `arbattest`.  A build of another published branch needs an explicit `--build-arg ADJUDICATION_REF=BRANCH`.
 
