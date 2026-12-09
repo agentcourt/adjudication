@@ -8,6 +8,8 @@ analysis.md
 /.cache/
 /tmp/
 devnotes.md
+/thinking.md
+/.claude/
 /run.sh
 /tmp-evals/
 /adc/run.sh
