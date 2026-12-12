@@ -818,6 +818,11 @@ func (api *roleAPIServer) submitDecisionLocked(turn *externalOpportunityTurn, ar
 		if issue != nil {
 			return nil, api.rejectDecisionLocked(turn, fmt.Errorf("%s", issueText(*issue)))
 		}
+		if _, hasPayload := args["payload"].(map[string]any); !hasPayload {
+			if missing := missingPayloadFields(toolName, merged); len(missing) > 0 {
+				return nil, api.rejectDecisionLocked(turn, fmt.Errorf("The submit_decision call for %s had no payload object.  Put %s in payload.", toolName, strings.Join(missing, ", ")))
+			}
+		}
 		decision["payload"] = merged
 	}
 	acceptResp, err := api.r.lean.ApplyDecision(api.r.state, turn.stateVersion, turn.opportunity.OpportunityID, turn.role.Name, decision, turn.rolesPayload, turn.opportunity.StepBudget)
@@ -917,6 +922,16 @@ func (api *roleAPIServer) finishTurnLocked(turn *externalOpportunityTurn, log Tu
 	case turn.done <- externalOpportunityResult{log: log, err: err}:
 	default:
 	}
+}
+
+func missingPayloadFields(toolName string, payload map[string]any) []string {
+	var missing []string
+	for _, field := range requiredFieldsForTool(toolName) {
+		if _, ok := payload[field]; !ok {
+			missing = append(missing, field)
+		}
+	}
+	return missing
 }
 
 func roleAPIDecisionFromParams(params map[string]any) (map[string]any, error) {

@@ -228,6 +228,29 @@ func TestRoleAPIStatusExpiresPastDeadline(t *testing.T) {
 	}
 }
 
+func TestSubmitDecisionWithoutPayloadNamesMissingFields(t *testing.T) {
+	api, turn := testRoleAPIWithActiveTurn(t)
+	turn.opportunity.AllowedTools = []string{"answer_voir_dire_question"}
+	turn.opportunity.Constraints = map[string]any{"payload_defaults": map[string]any{"juror_id": "J2"}}
+
+	_, rejection := api.submitDecisionLocked(turn, map[string]any{"kind": "tool", "tool_name": "answer_voir_dire_question"})
+	errObj, _ := rejection["error"].(map[string]any)
+	want := "The submit_decision call for answer_voir_dire_question had no payload object.  Put exchange_id, response in payload."
+	if errObj["message"] != want {
+		t.Fatalf("rejection = %#v", rejection)
+	}
+	if turn.attemptsRemaining != 2 {
+		t.Fatalf("attempts remaining = %d, want 2", turn.attemptsRemaining)
+	}
+}
+
+func TestRequiredFieldsForToolReadsActionSchema(t *testing.T) {
+	got := strings.Join(requiredFieldsForTool("answer_voir_dire_question"), ",")
+	if got != "exchange_id,juror_id,response" {
+		t.Fatalf("required fields = %q", got)
+	}
+}
+
 func testRoleAPIWithActiveTurn(t *testing.T) (*roleAPIServer, *externalOpportunityTurn) {
 	t.Helper()
 

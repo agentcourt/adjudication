@@ -1126,25 +1126,11 @@ func containsIssueText(issues []correctionIssue, fragment string) bool {
 }
 
 func requiredFieldsForTool(toolName string) []string {
-	schema := toolSchema(toolName)
-	if schema == nil {
+	required, _ := toolSchema(toolName)["required"].([]string)
+	if len(required) == 0 {
 		return nil
 	}
-	raw, ok := schema["required"].([]any)
-	if !ok {
-		return nil
-	}
-	fields := make([]string, 0, len(raw))
-	for _, item := range raw {
-		field := strings.TrimSpace(fmt.Sprintf("%v", item))
-		if field == "" {
-			continue
-		}
-		fields = append(fields, field)
-	}
-	if len(fields) == 0 {
-		return nil
-	}
+	fields := append([]string{}, required...)
 	sort.Strings(fields)
 	return fields
 }
