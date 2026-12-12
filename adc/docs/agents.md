@@ -31,7 +31,7 @@ The Role API lives under `/roleapi/v1` on the case API listener.  Every request 
 | `POST /roleapi/v1/do` | Executes support tools, `send_work_notes`, or `submit_decision`. |
 | `POST /roleapi/v1/fail` | Reports external-agent failure for the active opportunity. |
 
-The active opportunity response names the legal tools currently allowed by Lean.  It also includes the current prompt, legal tool schemas, support tool schemas, remaining turn time, and remaining attempts.  The role-visible case view appears once: in the prompt's `Current view` section for a lawyer or judge, and in the `view` field for a juror.  The role should use the returned `opportunity_id` when it sends work notes or submits a decision.
+The active opportunity response names the legal tools currently allowed by Lean.  It also includes the current prompt, legal tool schemas, support tool schemas, remaining turn time, and remaining attempts.  The role-visible case view appears once: in the prompt's `Current view` section for a lawyer or judge, and in the `view` field for a juror.  The role should use the returned `opportunity_id` when it sends work notes or submits a decision.  The `opportunity_id` is unique to the turn: the engine's opportunity id, a hash of the opportunity's content, followed by `-t` and the turn index.  Consecutive turns that offer the same act, such as the next exhibit, therefore have different ids.
 
 ## MCP Adapter
 
