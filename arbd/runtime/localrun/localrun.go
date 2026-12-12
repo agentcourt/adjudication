@@ -1448,8 +1448,9 @@ func (s *runState) startPiCouncil(ctx context.Context, entry councilRosterEntry,
 		return err
 	}
 	s.trackSecretFile(filepath.Join(home, ".pi", "agent", "auth.json"))
-	args := piRunArgs(s.opts, "", home, []string{"OPENROUTER_API_KEY"}, []string{"--provider", "openrouter", "--model", model}, instructions)
-	proc, err := s.startProcess(ctx, "pi-"+entry.MemberID, "podman", s.opts.PodmanCommand, args, "", &councilProcessTarget{
+	name := piContainerName(s.opts.CaseID, entry.MemberID)
+	args := piRunArgs(s.opts, name, home, []string{"OPENROUTER_API_KEY"}, []string{"--provider", "openrouter", "--model", model}, instructions)
+	proc, err := s.startProcess(ctx, "pi-"+entry.MemberID, "podman", s.opts.PodmanCommand, args, name, &councilProcessTarget{
 		memberID:      entry.MemberID,
 		opportunityID: opportunityID,
 	}, nil)
@@ -1460,6 +1461,10 @@ func (s *runState) startPiCouncil(ctx context.Context, entry councilRosterEntry,
 	s.processes = append(s.processes, proc)
 	s.mu.Unlock()
 	return nil
+}
+
+func piContainerName(caseID string, memberID string) string {
+	return containerName("aard-" + caseID + "-" + memberID)
 }
 
 // piRunArgs returns the container arguments for one Pi agent.  An empty name
@@ -1763,11 +1768,26 @@ func (s *runState) monitorCouncilOutput(ctx context.Context, proc *processRecord
 			}
 			message, details := councilOutputLimitFailure(proc.name, target, size, s.opts.CouncilOutputLimitBytes)
 			proc.setForcedFailure(councilFailureOutputLimit, message, details)
+			var stopErr error
+			if strings.TrimSpace(proc.stopName) != "" {
+				stopErr = s.removeContainer(proc)
+				if stopErr == nil {
+					select {
+					case <-proc.finished:
+						return
+					case <-time.After(250 * time.Millisecond):
+					}
+				}
+			}
 			if err := proc.command.Process.Kill(); err != nil {
 				if proc.isExited() {
 					return
 				}
-				s.agentErrs <- fmt.Errorf("kill %s after council output limit exceeded: %w", proc.name, err)
+				s.agentErrs <- errors.Join(stopErr, fmt.Errorf("kill %s after council output limit exceeded: %w", proc.name, err))
+				return
+			}
+			if stopErr != nil {
+				s.agentErrs <- stopErr
 			}
 			return
 		case <-proc.finished:
@@ -1922,25 +1942,22 @@ func (s *runState) stopAgents() error {
 	s.mu.Unlock()
 	var errs []error
 	for _, proc := range processes {
-		proc.mu.Lock()
-		exited := proc.exited
-		proc.mu.Unlock()
-		if exited || proc.command.Process == nil {
-			continue
-		}
 		if strings.TrimSpace(proc.stopName) != "" {
-			command := s.opts.DockerCommand
-			if proc.kind == "podman" {
-				command = s.opts.PodmanCommand
-			}
-			if strings.HasPrefix(proc.name, openClawLawyerProcessPrefix) {
-				if err := exportOpenClawTrajectory(command, proc.stopName); err != nil {
+			if strings.HasPrefix(proc.name, openClawLawyerProcessPrefix) && !proc.isExited() {
+				if err := exportOpenClawTrajectory(s.containerCommand(proc), proc.stopName); err != nil {
 					errs = append(errs, err)
 				}
 			}
-			if err := exec.Command(command, "stop", proc.stopName).Run(); err != nil {
-				errs = append(errs, fmt.Errorf("%s stop %s: %w", proc.kind, proc.stopName, err))
+			if err := s.removeContainer(proc); err != nil {
+				errs = append(errs, err)
+				continue
 			}
+			if proc.command.Process != nil {
+				<-proc.finished
+			}
+			continue
+		}
+		if proc.isExited() || proc.command.Process == nil {
 			continue
 		}
 		if err := proc.command.Process.Kill(); err != nil {
@@ -1948,6 +1965,42 @@ func (s *runState) stopAgents() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+func (s *runState) containerCommand(proc *processRecord) string {
+	if proc.kind == "podman" {
+		return s.opts.PodmanCommand
+	}
+	return s.opts.DockerCommand
+}
+
+// removeContainer force-removes the named container of proc.  The run
+// context kills the local podman or docker client when the case ends, and
+// the container keeps running after its client dies, so cleanup removes the
+// container by name even after the client has exited.  A container that no
+// longer exists counts as removed.
+func (s *runState) removeContainer(proc *processRecord) error {
+	name := strings.TrimSpace(proc.stopName)
+	if name == "" {
+		return nil
+	}
+	command := s.containerCommand(proc)
+	out, err := exec.Command(command, "container", "rm", "-f", name).CombinedOutput()
+	if err == nil {
+		return nil
+	}
+	message := strings.TrimSpace(string(out))
+	if containerRemovalMissingOutput(message) {
+		return nil
+	}
+	return fmt.Errorf("%s container rm -f %s: %w: %s", command, name, err, message)
+}
+
+func containerRemovalMissingOutput(message string) bool {
+	message = strings.ToLower(message)
+	return strings.Contains(message, "no such container") ||
+		strings.Contains(message, "no container with name or id") ||
+		strings.Contains(message, "does not exist")
 }
 
 func (s *runState) cleanupSecrets() error {

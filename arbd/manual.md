@@ -927,6 +927,8 @@ If a lawyer fails by deadline or invalid attempts, inspect `events.ndjson`, `wor
 
 If a council member fails, inspect `events.ndjson` for `council_member_removed` and related opportunity events.  Also inspect the corresponding Pi process stdout and stderr logs.  A single dismissed council member can be a valid case path if the remaining seated members produce final answers.
 
+A local `aard run` gives each OpenClaw Docker container and each Pi Podman container a name that starts with `aard-` and the case id.  When the case ends, `aard run` removes each named container with `container rm -f`, even when the container's local `docker run` or `podman run` client has already exited, and then deletes staged credentials.  After the run, `docker ps` and `podman ps` should list no container from it.  A container that remains after `run.json` reaches a terminal status is a runner cleanup defect, not part of the case record.
+
 If an attested Clerk run stays `running` or reaches `failed`, inspect the Clerk record before using SSH or EC2 console output.  The record contains the resolved `input_prefix`, `output_prefix`, exec AMI, local output directory, verification state, and driver logs.  Use `/attestation/events` to check whether `aard run` is still writing lifecycle events, then read `progress.log`, `launcher.log`, and the S3 output prefix named by the record.
 
 If an attested run fails before lawyers start, check the exact S3 input prefix first.  The prefix must contain `auth.json` and `keys.sh`, and complaint-packet mode also needs `case.tar.gz` and `case-packet.json` written by the driver.  Missing secrets, stale Codex auth, an old attested workload image, or an OpenClaw container that lacks host networking will fail before lawyer filings begin.

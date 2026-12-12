@@ -636,8 +636,64 @@ func TestStopProcessStopsNamedPodmanContainer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stopProcess: %v", err)
 	}
-	if got := readFakeRuntimeLog(t); got != "stop adc-case-1-plaintiff" {
+	if got := readFakeRuntimeLog(t); got != "container rm -f adc-case-1-plaintiff" {
 		t.Fatalf("runtime log = %q", got)
+	}
+}
+
+func TestStopProcessRemovesContainerAfterClientExit(t *testing.T) {
+	cmd := exec.Command("true")
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("run true: %v", err)
+	}
+	finished := make(chan struct{})
+	close(finished)
+	state := &runState{opts: Options{PodmanCommand: fakeContainerRuntime(t, 0, "")}}
+	err := state.stopProcess(&processRecord{
+		name:     "pi-J1-o1-t3",
+		kind:     "podman",
+		command:  cmd,
+		stopName: "adc-case-1-j1-o1-t3",
+		exited:   true,
+		finished: finished,
+	})
+	if err != nil {
+		t.Fatalf("stopProcess: %v", err)
+	}
+	if got := readFakeRuntimeLog(t); got != "container rm -f adc-case-1-j1-o1-t3" {
+		t.Fatalf("runtime log = %q", got)
+	}
+}
+
+func TestStopProcessAcceptsRemovedContainer(t *testing.T) {
+	cmd := exec.Command("true")
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("run true: %v", err)
+	}
+	finished := make(chan struct{})
+	close(finished)
+	state := &runState{opts: Options{PodmanCommand: fakeContainerRuntime(t, 1, `Error: no container with name or id "adc-case-1-j1-o1-t3" found: no such container`)}}
+	err := state.stopProcess(&processRecord{
+		name:     "pi-J1-o1-t3",
+		kind:     "podman",
+		command:  cmd,
+		stopName: "adc-case-1-j1-o1-t3",
+		exited:   true,
+		finished: finished,
+	})
+	if err != nil {
+		t.Fatalf("stopProcess: %v", err)
+	}
+}
+
+func TestJurorContainerNameIsUniquePerTurn(t *testing.T) {
+	first := jurorContainerName("adc-20261212160611", jurorProcessName(activeJurorOpportunity{principalID: "J10", opportunityID: "o9310052178126798315-t32"}))
+	if first != "adc-adc-20261212160611-j10-o9310052178126798315-t32" {
+		t.Fatalf("container name = %q", first)
+	}
+	second := jurorContainerName("adc-20261212160611", jurorProcessName(activeJurorOpportunity{principalID: "J10", opportunityID: "o9310052178126798315-t40"}))
+	if second == first {
+		t.Fatalf("two juror turns share container name %q", first)
 	}
 }
 

@@ -476,6 +476,8 @@ func TestStopAgentsStopsNamedPodmanContainer(t *testing.T) {
 			t.Errorf("sleep exited without the kill signal")
 		}
 	})
+	finished := make(chan struct{})
+	close(finished)
 	state := &runState{
 		opts: Options{PodmanCommand: fakeContainerRuntime(t, 0, "")},
 		processes: []*processRecord{{
@@ -483,13 +485,63 @@ func TestStopAgentsStopsNamedPodmanContainer(t *testing.T) {
 			kind:     "podman",
 			command:  cmd,
 			stopName: "aard-case-1-plaintiff",
+			finished: finished,
 		}},
 	}
 	if err := state.stopAgents(); err != nil {
 		t.Fatalf("stopAgents: %v", err)
 	}
-	if got := readFakeRuntimeLog(t); got != "stop aard-case-1-plaintiff" {
+	if got := readFakeRuntimeLog(t); got != "container rm -f aard-case-1-plaintiff" {
 		t.Fatalf("runtime log = %q", got)
+	}
+}
+
+func TestStopAgentsRemovesContainerAfterClientExit(t *testing.T) {
+	cmd := exec.Command("true")
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("run true: %v", err)
+	}
+	finished := make(chan struct{})
+	close(finished)
+	state := &runState{
+		opts: Options{PodmanCommand: fakeContainerRuntime(t, 0, "")},
+		processes: []*processRecord{{
+			name:     "pi-C1",
+			kind:     "podman",
+			command:  cmd,
+			stopName: piContainerName("case-1", "C1"),
+			exited:   true,
+			finished: finished,
+		}},
+	}
+	if err := state.stopAgents(); err != nil {
+		t.Fatalf("stopAgents: %v", err)
+	}
+	if got := readFakeRuntimeLog(t); got != "container rm -f aard-case-1-c1" {
+		t.Fatalf("runtime log = %q", got)
+	}
+}
+
+func TestStopAgentsAcceptsRemovedContainer(t *testing.T) {
+	cmd := exec.Command("true")
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("run true: %v", err)
+	}
+	finished := make(chan struct{})
+	close(finished)
+	state := &runState{
+		opts: Options{PodmanCommand: fakeContainerRuntime(t, 1, `Error: no container with name or id "aard-case-1-c1" found: no such container`)},
+		processes: []*processRecord{{
+			name:     "pi-C1",
+			kind:     "podman",
+			command:  cmd,
+			stopName: "aard-case-1-c1",
+			exited:   true,
+			finished: finished,
+		}},
+	}
+	if err := state.stopAgents(); err != nil {
+		t.Fatalf("stopAgents: %v", err)
 	}
 }
 
