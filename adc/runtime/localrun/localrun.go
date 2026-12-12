@@ -1041,7 +1041,7 @@ func (s *runState) startPiLawyer(ctx context.Context, role string, mcpPort strin
 		return err
 	}
 	brave := lawyersearch.UsesBrave(s.opts.LawyerSearch)
-	if err := s.writePiMCPConfig(settingsDir, server, url, true, brave); err != nil {
+	if err := s.writePiMCPConfig(settingsDir, server, url, brave); err != nil {
 		return err
 	}
 	if brave {
@@ -1505,7 +1505,7 @@ func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportuni
 	if err != nil {
 		return err
 	}
-	if err := s.writePiMCPConfig(filepath.Join(home, ".pi", "agent"), server, url, false, false); err != nil {
+	if err := s.writePiMCPConfig(filepath.Join(home, ".pi", "agent"), server, url, false); err != nil {
 		return err
 	}
 	s.trackSecretFile(filepath.Join(home, ".pi", "agent", "auth.json"))
@@ -1563,12 +1563,15 @@ func writePiSettings(settingsDir string, provider string, model string) error {
 // writePiMCPConfig writes the pi-mcp-adapter configuration for the case
 // server and tracks it as a secret, since it holds the MCP bearer token.  The
 // file sits in the Pi agent directory because the adapter skips unapproved
-// project servers in print mode.  With directTools false, the model reaches
-// the case tools through the adapter's single mcp tool.  The case server's
-// text content already holds the whole result as JSON, so
-// appendStructuredContent false stops the adapter from appending a second,
-// indented copy.  With brave true, the file adds Brave's MCP server.
-func (s *runState) writePiMCPConfig(settingsDir string, server string, mcpURL string, directTools bool, brave bool) error {
+// project servers in print mode.  directTools true registers each case tool as
+// a Pi tool with the server's input schema, so the model passes typed
+// arguments.  Through the adapter's mcp proxy tool, the model would pass them
+// in an args value that may be a JSON string, and models that choose a string
+// often break its escaping.  The case server's text content already holds the
+// whole result as JSON, so appendStructuredContent false stops the adapter
+// from appending a second, indented copy.  With brave true, the file adds
+// Brave's MCP server.
+func (s *runState) writePiMCPConfig(settingsDir string, server string, mcpURL string, brave bool) error {
 	path := filepath.Join(settingsDir, "mcp-adapter.json")
 	s.trackSecretFile(path)
 	servers := map[string]any{
@@ -1576,7 +1579,7 @@ func (s *runState) writePiMCPConfig(settingsDir string, server string, mcpURL st
 			"url":                     mcpURL,
 			"headers":                 map[string]string{"Authorization": "Bearer " + s.token},
 			"lifecycle":               "keep-alive",
-			"directTools":             directTools,
+			"directTools":             true,
 			"appendStructuredContent": false,
 		},
 	}

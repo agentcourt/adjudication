@@ -159,42 +159,40 @@ func TestWritePiConfigFromRosterEntry(t *testing.T) {
 }
 
 func TestWritePiMCPConfigWritesAdapterConfig(t *testing.T) {
-	for _, directTools := range []bool{false, true} {
-		dir := t.TempDir()
-		state := &runState{token: "token-1"}
-		if err := state.writePiMCPConfig(dir, "aard", "http://127.0.0.1:19780/mcp?case_id=case-1&member_id=C1", directTools, false); err != nil {
-			t.Fatalf("write Pi MCP config: %v", err)
-		}
-		path := filepath.Join(dir, "mcp-adapter.json")
-		if len(state.secretFiles) != 1 || state.secretFiles[0] != path {
-			t.Fatalf("secret files = %#v", state.secretFiles)
-		}
-		config := readJSONMap(t, path)
-		settings := config["settings"].(map[string]any)
-		guard, _ := settings["outputGuard"].(map[string]any)
-		if settings["allowInstall"] != false || settings["namespaceProxyTools"] != false || guard["maxBytes"] != float64(piMCPOutputMaxBytes) {
-			t.Fatalf("settings = %#v", settings)
-		}
-		server := config["mcpServers"].(map[string]any)["aard"].(map[string]any)
-		if server["url"] != "http://127.0.0.1:19780/mcp?case_id=case-1&member_id=C1" {
-			t.Fatalf("server = %#v", server)
-		}
-		if server["headers"].(map[string]any)["Authorization"] != "Bearer token-1" {
-			t.Fatalf("headers = %#v", server["headers"])
-		}
-		if server["lifecycle"] != "keep-alive" || server["requestTimeoutMs"] != nil || server["directTools"] != directTools || server["appendStructuredContent"] != false {
-			t.Fatalf("server = %#v", server)
-		}
-		if _, ok := config["mcpServers"].(map[string]any)[lawyersearch.BraveServer]; ok {
-			t.Fatalf("config has Brave server without Brave search: %#v", config["mcpServers"])
-		}
+	dir := t.TempDir()
+	state := &runState{token: "token-1"}
+	if err := state.writePiMCPConfig(dir, "aard", "http://127.0.0.1:19780/mcp?case_id=case-1&member_id=C1", false); err != nil {
+		t.Fatalf("write Pi MCP config: %v", err)
+	}
+	path := filepath.Join(dir, "mcp-adapter.json")
+	if len(state.secretFiles) != 1 || state.secretFiles[0] != path {
+		t.Fatalf("secret files = %#v", state.secretFiles)
+	}
+	config := readJSONMap(t, path)
+	settings := config["settings"].(map[string]any)
+	guard, _ := settings["outputGuard"].(map[string]any)
+	if settings["allowInstall"] != false || settings["namespaceProxyTools"] != false || guard["maxBytes"] != float64(piMCPOutputMaxBytes) {
+		t.Fatalf("settings = %#v", settings)
+	}
+	server := config["mcpServers"].(map[string]any)["aard"].(map[string]any)
+	if server["url"] != "http://127.0.0.1:19780/mcp?case_id=case-1&member_id=C1" {
+		t.Fatalf("server = %#v", server)
+	}
+	if server["headers"].(map[string]any)["Authorization"] != "Bearer token-1" {
+		t.Fatalf("headers = %#v", server["headers"])
+	}
+	if server["lifecycle"] != "keep-alive" || server["requestTimeoutMs"] != nil || server["directTools"] != true || server["appendStructuredContent"] != false {
+		t.Fatalf("server = %#v", server)
+	}
+	if _, ok := config["mcpServers"].(map[string]any)[lawyersearch.BraveServer]; ok {
+		t.Fatalf("config has Brave server without Brave search: %#v", config["mcpServers"])
 	}
 }
 
 func TestWritePiMCPConfigAddsBraveServer(t *testing.T) {
 	dir := t.TempDir()
 	state := &runState{token: "token-1"}
-	if err := state.writePiMCPConfig(dir, "aard", "http://127.0.0.1:19780/mcp?case_id=case-1&role_id=plaintiff", true, true); err != nil {
+	if err := state.writePiMCPConfig(dir, "aard", "http://127.0.0.1:19780/mcp?case_id=case-1&role_id=plaintiff", true); err != nil {
 		t.Fatalf("write Pi MCP config: %v", err)
 	}
 	servers := readJSONMap(t, filepath.Join(dir, "mcp-adapter.json"))["mcpServers"].(map[string]any)
