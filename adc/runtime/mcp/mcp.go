@@ -513,14 +513,22 @@ func failureSchema() map[string]any {
 	return map[string]any{"type": "object", "properties": map[string]any{"message": map[string]any{"type": "string"}}, "required": []string{"message"}, "additionalProperties": false}
 }
 
+// submitDecisionSchema declares payload with additionalProperties true.  JSON
+// Schema already allows any properties when additionalProperties is absent,
+// but some OpenRouter providers, such as SiliconFlow, treat an object with no
+// declared properties as an empty object and drop the model's payload.
 func submitDecisionSchema() map[string]any {
 	return map[string]any{
 		"type": "object",
 		"properties": map[string]any{
 			"kind":      map[string]any{"type": "string", "enum": []string{"tool", "pass"}},
 			"tool_name": map[string]any{"type": "string"},
-			"payload":   map[string]any{"type": "object"},
-			"reason":    map[string]any{"type": "string"},
+			"payload": map[string]any{
+				"type":                 "object",
+				"additionalProperties": true,
+				"description":          "Fields of the named legal tool, as its tool spec in the current opportunity states.",
+			},
+			"reason": map[string]any{"type": "string"},
 		},
 		"required":             []string{"kind"},
 		"additionalProperties": false,

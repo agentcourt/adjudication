@@ -77,6 +77,14 @@ func TestInitializeToolsAndRoleAPIForwarding(t *testing.T) {
 	}
 }
 
+func TestSubmitDecisionPayloadAllowsAnyProperties(t *testing.T) {
+	properties := submitDecisionSchema()["properties"].(map[string]any)
+	payload := properties["payload"].(map[string]any)
+	if payload["type"] != "object" || payload["additionalProperties"] != true {
+		t.Fatalf("payload schema = %#v", payload)
+	}
+}
+
 func TestObserverToolsAreReadOnly(t *testing.T) {
 	server := testServer("http://127.0.0.1:1")
 	sessionID := initializeTestSession(t, server, "case_id=case-1&role_id=observer")
