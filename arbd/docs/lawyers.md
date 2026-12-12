@@ -8,7 +8,7 @@ This note describes the `arbd` side of Pi-backed and OpenClaw-backed plaintiff a
 
 Lawyer authentication can use either `OPENAI_API_KEY` or a Codex `auth.json` file.  The preferred local form uses `--lawyer-auth codex --codex-auth PATH`, because that lets the container use the same OpenAI subscription credentials used by Codex.  A Pi lawyer receives the access token without the refresh token, so `aard run` refuses to start one when the token expires in less than 24 hours.  `--lawyer-model`, default `gpt-6.2-sol`, and `--lawyer-thinking`, default `medium`, apply to both agents.
 
-Both agents search the web with OpenAI's hosted `web_search` tool by default.  `--lawyer-search brave` replaces that tool with Brave's MCP server in both containers, and `--lawyer-search both` gives each agent both, as the [AARD manual](../manual.md) describes.  Neither container has a browser.
+By default, a Pi lawyer searches the web with OpenAI's hosted `web_search` tool, and an OpenClaw lawyer has no search tool, as the [AARD manual](../manual.md) describes.  `--lawyer-search brave` gives both containers Brave's MCP server in place of hosted search, and `--lawyer-search both` gives each agent both.  Neither container has a browser.
 
 ```bash
 .bin/aard run \
