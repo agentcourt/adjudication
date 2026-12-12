@@ -675,6 +675,9 @@ func fakeContainerRuntime(t *testing.T, exitCode int, output string) string {
 	path := filepath.Join(dir, "container-runtime")
 	script := `#!/bin/sh
 printf '%s\n' "$*" >> "$FAKE_CONTAINER_RUNTIME_LOG"
+if [ -n "$FAKE_CONTAINER_RUNTIME_STDOUT" ]; then
+    printf '%s\n' "$FAKE_CONTAINER_RUNTIME_STDOUT"
+fi
 if [ -n "$FAKE_CONTAINER_RUNTIME_OUTPUT" ]; then
     printf '%s\n' "$FAKE_CONTAINER_RUNTIME_OUTPUT" >&2
 fi

@@ -2,6 +2,7 @@ package runner
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"adjudication/adc/runtime/spec"
@@ -47,6 +48,21 @@ func (r *Runner) effectiveRoleTemperatureByName(roleName string) *float64 {
 
 func buildSystemPrompt(role spec.RoleSpec, view map[string]any) string {
 	payload, _ := json.MarshalIndent(view, "", "  ")
+	return systemPromptHeader(role) + "\nCurrent view:\n" + string(payload)
+}
+
+// buildRoleAPISystemPrompt is buildSystemPrompt with the view as compact
+// JSON.  The role API sends a lawyer or judge agent the view only in this
+// prompt.
+func buildRoleAPISystemPrompt(role spec.RoleSpec, view map[string]any) (string, error) {
+	payload, err := json.Marshal(view)
+	if err != nil {
+		return "", fmt.Errorf("encode %s view: %w", role.Name, err)
+	}
+	return systemPromptHeader(role) + "\nCurrent view:\n" + string(payload), nil
+}
+
+func systemPromptHeader(role spec.RoleSpec) string {
 	allowed := role.EffectiveAllowedActions()
 	preamble := ""
 	if strings.TrimSpace(role.PromptPreamble) != "" {
@@ -57,8 +73,7 @@ func buildSystemPrompt(role spec.RoleSpec, view map[string]any) string {
 		"\nInstructions: " + role.Instructions +
 		"\nAllowed actions: " + strings.Join(allowed, ", ") +
 		"\nUse only listed tools with precise payloads." +
-		"\nWhen you decide to act, call exactly one tool rather than replying with prose." +
-		"\nCurrent view:\n" + string(payload)
+		"\nWhen you decide to act, call exactly one tool rather than replying with prose."
 }
 
 func buildOpportunityPrompt(role spec.RoleSpec, opportunity leanOpportunity) string {

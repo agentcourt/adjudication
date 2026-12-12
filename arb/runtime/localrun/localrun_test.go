@@ -114,24 +114,19 @@ func TestHandleLawyerExitRejectsAttorneyPhase(t *testing.T) {
 		opts:     Options{CaseID: "case-1"},
 		caseBase: server.URL,
 	}
-	err := state.handleLawyerExit(context.Background(), "podman", "pi-lawyer-defendant", "defendant")
-	if err == nil || !strings.Contains(err.Error(), "podman process pi-lawyer-defendant exited before case completion") {
+	err := state.handleLawyerExit(context.Background(), "docker", "openclaw-defendant", "defendant")
+	if err == nil || !strings.Contains(err.Error(), "docker process openclaw-defendant exited before case completion") {
 		t.Fatalf("error = %v", err)
 	}
 }
 
-func TestLawyerProcessRole(t *testing.T) {
-	for name, want := range map[string]string{
-		"openclaw-plaintiff":  "plaintiff",
-		"pi-lawyer-defendant": "defendant",
-	} {
-		if got, ok := lawyerProcessRole(name); !ok || got != want {
-			t.Fatalf("lawyerProcessRole(%q) = %q, %v", name, got, ok)
-		}
+func TestOpenClawLawyerRole(t *testing.T) {
+	if got, ok := openClawLawyerRole("openclaw-plaintiff"); !ok || got != "plaintiff" {
+		t.Fatalf("openClawLawyerRole(openclaw-plaintiff) = %q, %v", got, ok)
 	}
-	for _, name := range []string{"pi-C1", "openclaw-", "pi-lawyer-"} {
-		if got, ok := lawyerProcessRole(name); ok {
-			t.Fatalf("lawyerProcessRole(%q) = %q, true", name, got)
+	for _, name := range []string{"pi-C1", "openclaw-", "pi-lawyer-defendant"} {
+		if got, ok := openClawLawyerRole(name); ok {
+			t.Fatalf("openClawLawyerRole(%q) = %q, true", name, got)
 		}
 	}
 }
@@ -1249,6 +1244,9 @@ func fakeContainerRuntime(t *testing.T, exitCode int, output string) string {
 	path := filepath.Join(dir, "container-runtime")
 	script := `#!/bin/sh
 printf '%s\n' "$*" >> "$FAKE_CONTAINER_RUNTIME_LOG"
+if [ -n "$FAKE_CONTAINER_RUNTIME_STDOUT" ]; then
+    printf '%s\n' "$FAKE_CONTAINER_RUNTIME_STDOUT"
+fi
 if [ -n "$FAKE_CONTAINER_RUNTIME_OUTPUT" ]; then
     printf '%s\n' "$FAKE_CONTAINER_RUNTIME_OUTPUT" >&2
 fi

@@ -129,9 +129,9 @@ func TestRoleAPIPromptIncludesDeadlineAndBudgets(t *testing.T) {
 		},
 	}
 	deadline := time.Date(2026, 6, 6, 10, 30, 0, 0, time.UTC)
-	prompt := r.buildRoleAPIPrompt(
+	prompt, err := r.buildRoleAPIPrompt(
 		spec.RoleSpec{Name: "plaintiff"},
-		map[string]any{"role": "plaintiff"},
+		map[string]any{"role": "plaintiff", "state": map[string]any{"phase": "trial"}},
 		leanOpportunity{
 			OpportunityID: "opp-1",
 			Objective:     "Submit a technical report.",
@@ -143,7 +143,11 @@ func TestRoleAPIPromptIncludesDeadlineAndBudgets(t *testing.T) {
 		3,
 		30,
 	)
+	if err != nil {
+		t.Fatalf("build prompt: %v", err)
+	}
 	for _, want := range []string{
+		`Current view:` + "\n" + `{"role":"plaintiff","state":{"phase":"trial"}}`,
 		"Deadline: submit this turn before 2026-06-06 10:30:00 UTC.",
 		"The remaining_time_ms field in each response is live.",
 		"Decision attempts: 3.",
@@ -253,4 +257,54 @@ func testRoleAPIWithActiveTurn(t *testing.T) (*roleAPIServer, *externalOpportuni
 	}
 	api.active = turn
 	return api, turn
+}
+
+func TestSupportToolsReturnOpportunitySummary(t *testing.T) {
+	api, turn := testRoleAPIWithActiveTurn(t)
+	turn.prompt = "full prompt"
+	for _, tool := range []string{"send_work_notes", "case_status", "no_such_tool"} {
+		response, _ := api.doLocked(roleAPIRequest{
+			CaseID:        "case-1",
+			RoleID:        "plaintiff",
+			OpportunityID: "opp-1",
+			Tool:          tool,
+			Arguments:     map[string]any{"notes": "notes"},
+		})
+		opportunity, _ := response["opportunity"].(map[string]any)
+		if opportunity["opportunity_id"] != "opp-1" || opportunity["full_opportunity"] != fullOpportunityHint {
+			t.Fatalf("%s opportunity = %#v", tool, opportunity)
+		}
+		for _, key := range []string{"prompt", "view", "available_tool_specs"} {
+			if _, ok := opportunity[key]; ok {
+				t.Fatalf("%s opportunity has %s: %#v", tool, key, opportunity)
+			}
+		}
+	}
+	status := api.statusResponseLocked(roleAPIRequest{CaseID: "case-1", RoleID: "plaintiff"})
+	full, _ := status["opportunity"].(map[string]any)
+	if full["prompt"] != "full prompt" || full["available_tool_specs"] == nil {
+		t.Fatalf("full opportunity = %#v", full)
+	}
+}
+
+func TestOpportunityViewOnlyForJuror(t *testing.T) {
+	api, turn := testRoleAPIWithActiveTurn(t)
+	if _, ok := api.opportunityPayloadLocked(turn)["view"]; ok {
+		t.Fatalf("plaintiff opportunity has view")
+	}
+	turn.role = spec.RoleSpec{Name: "juror"}
+	if api.opportunityPayloadLocked(turn)["view"] == nil {
+		t.Fatalf("juror opportunity has no view")
+	}
+}
+
+func TestWithoutStateRemovesOnlyState(t *testing.T) {
+	resp := map[string]any{"ok": true, "result_kind": "pass_recorded", "action": nil, "state": map[string]any{"case": map[string]any{}}}
+	got := withoutState(resp)
+	if _, ok := got["state"]; ok || len(got) != 3 || got["result_kind"] != "pass_recorded" {
+		t.Fatalf("withoutState = %#v", got)
+	}
+	if _, ok := resp["state"]; !ok {
+		t.Fatalf("withoutState changed its argument")
+	}
 }

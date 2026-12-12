@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -53,7 +54,13 @@ const (
 	openClawTrajectoryExportWait  = 2 * time.Minute
 	piMCPOutputMaxBytes           = 128 * 1024
 	piJurorMaxOutputTokens        = 16384
+	maxPiLawyerContinuations      = 3
+	defaultAgentErrorCaseWait     = 2 * time.Second
 )
+
+// piLawyerContinueMessage is the prompt for a Pi lawyer session that the
+// runner continues after the model ended a reply without a tool call.
+const piLawyerContinueMessage = "The case is still running. Your last reply had no tool call, which ended your session. Call wait_for_opportunity now and continue under your original instructions until it returns state: done, failed, or error."
 
 const (
 	DefaultRunJurorTimeoutSeconds  = 15 * 60
@@ -179,6 +186,7 @@ type processRecord struct {
 	finished   chan struct{}
 
 	stdoutCounter *processOutputCounter
+	piOutput      *piTailLogWriter
 	jurorTarget   *jurorProcessTarget
 
 	mu            sync.Mutex
@@ -191,6 +199,18 @@ type processRecord struct {
 type jurorProcessTarget struct {
 	principalID   string
 	opportunityID string
+}
+
+// piLawyerLaunch holds what the runner needs to start a Pi lawyer again in
+// the same home directory.  Only the exit handler of the lawyer's current
+// process changes continuations, so the field needs no lock.
+type piLawyerLaunch struct {
+	role          string
+	home          string
+	env           []string
+	agentArgs     []string
+	instructions  string
+	continuations int
 }
 
 type activeJurorOpportunity struct {
@@ -254,6 +274,20 @@ type lawyerAuthConfig struct {
 type caseOutcome struct {
 	result runner.Result
 	err    error
+}
+
+// waitForCaseOutcome waits up to wait for the case to finish, so that an
+// agent error that arrives as the case finishes does not replace the case
+// result.
+func waitForCaseOutcome(caseDone <-chan caseOutcome, wait time.Duration) (caseOutcome, bool) {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case outcome := <-caseDone:
+		return outcome, true
+	case <-timer.C:
+		return caseOutcome{}, false
+	}
 }
 
 func Run(ctx context.Context, opts Options) (result runner.Result, err error) {
@@ -392,6 +426,9 @@ func Run(ctx context.Context, opts Options) (result runner.Result, err error) {
 			}
 			return runner.Result{}, fmt.Errorf("MCP server failed: %w", err)
 		case exit := <-state.agentErrs:
+			if outcome, ok := waitForCaseOutcome(caseDone, defaultAgentErrorCaseWait); ok {
+				return finishCase(outcome)
+			}
 			cancel()
 			return runner.Result{}, exit
 		case <-jurorTicker.C:
@@ -949,7 +986,7 @@ func (s *runState) startOpenClawLawyer(ctx context.Context, role string, mcpPort
 		"sh", "-lc",
 		openClawAgentCommand(commandPrefix, configPrefix, s.opts.LawyerModel, s.opts.LawyerThinking, s.opts.OpenClawTimeoutSeconds),
 	)
-	proc, err := s.startProcess(ctx, openClawLawyerProcessPrefix+role, "docker", s.opts.DockerCommand, args, name, nil)
+	proc, err := s.startProcess(ctx, openClawLawyerProcessPrefix+role, "docker", s.opts.DockerCommand, args, name, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -1018,9 +1055,30 @@ func (s *runState) startPiLawyer(ctx context.Context, role string, mcpPort strin
 	if lawyersearch.UsesOpenAI(s.opts.LawyerSearch) {
 		agentArgs = append(agentArgs, "-e", lawyersearch.PiExtension)
 	}
-	name := containerName("adc-" + s.opts.CaseID + "-" + role)
-	args := piRunArgs(s.opts, name, home, env, agentArgs, instructions)
-	proc, err := s.startProcess(ctx, processName, "podman", s.opts.PodmanCommand, args, name, nil)
+	return s.runPiLawyer(ctx, &piLawyerLaunch{
+		role:         role,
+		home:         home,
+		env:          env,
+		agentArgs:    agentArgs,
+		instructions: instructions,
+	})
+}
+
+// runPiLawyer starts a Pi lawyer process.  After the first start, it starts
+// Pi with --continue, which resumes the session saved in the lawyer's home
+// directory, and sends piLawyerContinueMessage in place of the instructions.
+func (s *runState) runPiLawyer(ctx context.Context, launch *piLawyerLaunch) error {
+	processName := piLawyerProcessPrefix + launch.role
+	agentArgs := launch.agentArgs
+	prompt := launch.instructions
+	if launch.continuations > 0 {
+		processName = fmt.Sprintf("%s-continue-%d", processName, launch.continuations)
+		agentArgs = append(slices.Clone(agentArgs), "--continue")
+		prompt = piLawyerContinueMessage
+	}
+	name := containerName("adc-" + s.opts.CaseID + "-" + strings.TrimPrefix(processName, piLawyerProcessPrefix))
+	args := piRunArgs(s.opts, name, launch.home, launch.env, agentArgs, prompt)
+	proc, err := s.startProcess(ctx, processName, "podman", s.opts.PodmanCommand, args, name, nil, launch)
 	if err != nil {
 		return err
 	}
@@ -1028,6 +1086,42 @@ func (s *runState) startPiLawyer(ctx context.Context, role string, mcpPort strin
 	s.processes = append(s.processes, proc)
 	s.mu.Unlock()
 	return nil
+}
+
+// handlePiLawyerExit handles a Pi lawyer that exited with status 0.  Pi in
+// JSON print mode exits with status 0 after any final model response, so the
+// stop reason of the last assistant message tells a model that ended its turn
+// without a tool call from a failed request.  Only the first case is
+// continued.
+func (s *runState) handlePiLawyerExit(ctx context.Context, proc *processRecord, launch *piLawyerLaunch) error {
+	finished, err := s.caseFinished(ctx)
+	if err != nil {
+		return fmt.Errorf("check case status after %s exit: %w", proc.name, err)
+	}
+	if finished {
+		return nil
+	}
+	stop := proc.piOutput.lastAssistantStop()
+	if stop.reason != "stop" {
+		return fmt.Errorf("podman process %s exited before case completion: %s", proc.name, stop.describe())
+	}
+	if launch.continuations >= maxPiLawyerContinuations {
+		return fmt.Errorf("podman process %s exited before case completion after %d continuations", proc.name, launch.continuations)
+	}
+	launch.continuations++
+	return s.runPiLawyer(ctx, launch)
+}
+
+func (s *runState) caseFinished(ctx context.Context) (bool, error) {
+	status, err := getJSON(ctx, s.caseBase+"/roleapi/v1/status?case_id="+url.QueryEscape(s.opts.CaseID)+"&role_id=observer")
+	if err != nil {
+		return false, err
+	}
+	switch strings.TrimSpace(mapString(status["status"])) {
+	case "done", "failed":
+		return true, nil
+	}
+	return false, nil
 }
 
 func openClawDockerRunArgs(opts Options, name string) []string {
@@ -1419,7 +1513,7 @@ func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportuni
 	proc, err := s.startProcess(ctx, processName, "podman", s.opts.PodmanCommand, args, "", &jurorProcessTarget{
 		principalID:   active.principalID,
 		opportunityID: active.opportunityID,
-	})
+	}, nil)
 	if err != nil {
 		return err
 	}
@@ -1611,7 +1705,7 @@ func writeJSONFile(path string, value any) error {
 	return nil
 }
 
-func (s *runState) startProcess(ctx context.Context, name string, kind string, command string, args []string, stopName string, jurorTarget *jurorProcessTarget) (*processRecord, error) {
+func (s *runState) startProcess(ctx context.Context, name string, kind string, command string, args []string, stopName string, jurorTarget *jurorProcessTarget, piLawyer *piLawyerLaunch) (*processRecord, error) {
 	stdoutPath := filepath.Join(s.logDir, name+".stdout")
 	stderrPath := filepath.Join(s.logDir, name+".stderr")
 	stdout, err := os.Create(stdoutPath)
@@ -1660,6 +1754,7 @@ func (s *runState) startProcess(ctx context.Context, name string, kind string, c
 		stderrPath:    stderrPath,
 		finished:      make(chan struct{}),
 		stdoutCounter: stdoutCounter,
+		piOutput:      stdoutFilter,
 		jurorTarget:   targetCopy,
 	}
 	go func() {
@@ -1680,6 +1775,12 @@ func (s *runState) startProcess(ctx context.Context, name string, kind string, c
 		}
 		if waitErr != nil {
 			s.agentErrs <- fmt.Errorf("%s process %s failed: %w", kind, name, waitErr)
+			return
+		}
+		if piLawyer != nil {
+			if err := s.handlePiLawyerExit(ctx, record, piLawyer); err != nil {
+				s.agentErrs <- err
+			}
 			return
 		}
 		s.agentErrs <- fmt.Errorf("%s process %s exited before case completion", kind, name)

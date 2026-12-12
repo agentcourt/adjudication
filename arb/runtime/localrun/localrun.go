@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -52,7 +53,12 @@ const (
 	piMCPOutputMaxBytes           = 128 * 1024
 	piCouncilMaxOutputTokens      = 16384
 	agentStopWait                 = 30 * time.Second
+	maxPiLawyerContinuations      = 3
 )
+
+// piLawyerContinueMessage is the prompt for a Pi lawyer session that the
+// runner continues after the model ended a reply without a tool call.
+const piLawyerContinueMessage = "The case is still running. Your last reply had no tool call, which ended your session. Call wait_for_opportunity now and continue under your original instructions until it returns state: done, failed, or error."
 
 const (
 	DefaultRunCouncilTimeoutSeconds = 15 * 60
@@ -156,6 +162,7 @@ type processRecord struct {
 	finished   chan struct{}
 
 	stdoutCounter *processOutputCounter
+	piOutput      *piTailLogWriter
 
 	mu            sync.Mutex
 	exited        bool
@@ -181,6 +188,18 @@ func (e processExit) closeErr() error {
 type councilProcessTarget struct {
 	memberID      string
 	opportunityID string
+}
+
+// piLawyerLaunch holds what the runner needs to start a Pi lawyer again in
+// the same home directory.  Only the exit handler of the lawyer's current
+// process changes continuations, so the field needs no lock.
+type piLawyerLaunch struct {
+	role          string
+	home          string
+	env           []string
+	agentArgs     []string
+	instructions  string
+	continuations int
 }
 
 type councilRosterResponse struct {
@@ -920,7 +939,7 @@ func (s *runState) startOpenClawLawyer(ctx context.Context, role string, mcpPort
 		"sh", "-lc",
 		openClawAgentCommand(commandPrefix, configPrefix, s.opts.LawyerModel, s.opts.LawyerThinking, s.opts.OpenClawTimeoutSeconds),
 	)
-	proc, err := s.startProcess(ctx, openClawLawyerProcessPrefix+role, "docker", s.opts.DockerCommand, args, name, nil)
+	proc, err := s.startProcess(ctx, openClawLawyerProcessPrefix+role, "docker", s.opts.DockerCommand, args, name, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -1000,9 +1019,30 @@ func (s *runState) startPiLawyer(ctx context.Context, role string, mcpPort strin
 	if lawyersearch.UsesOpenAI(s.opts.LawyerSearch) {
 		agentArgs = append(agentArgs, "-e", lawyersearch.PiExtension)
 	}
-	name := containerName("aar-" + s.opts.CaseID + "-" + role)
-	args := piRunArgs(s.opts, name, home, env, agentArgs, instructions)
-	proc, err := s.startProcess(ctx, processName, "podman", s.opts.PodmanCommand, args, name, nil)
+	return s.runPiLawyer(ctx, &piLawyerLaunch{
+		role:         role,
+		home:         home,
+		env:          env,
+		agentArgs:    agentArgs,
+		instructions: instructions,
+	})
+}
+
+// runPiLawyer starts a Pi lawyer process.  After the first start, it starts
+// Pi with --continue, which resumes the session saved in the lawyer's home
+// directory, and sends piLawyerContinueMessage in place of the instructions.
+func (s *runState) runPiLawyer(ctx context.Context, launch *piLawyerLaunch) error {
+	processName := piLawyerProcessPrefix + launch.role
+	agentArgs := launch.agentArgs
+	prompt := launch.instructions
+	if launch.continuations > 0 {
+		processName = fmt.Sprintf("%s-continue-%d", processName, launch.continuations)
+		agentArgs = append(slices.Clone(agentArgs), "--continue")
+		prompt = piLawyerContinueMessage
+	}
+	name := containerName("aar-" + s.opts.CaseID + "-" + strings.TrimPrefix(processName, piLawyerProcessPrefix))
+	args := piRunArgs(s.opts, name, launch.home, launch.env, agentArgs, prompt)
+	proc, err := s.startProcess(ctx, processName, "podman", s.opts.PodmanCommand, args, name, nil, launch)
 	if err != nil {
 		return err
 	}
@@ -1010,6 +1050,30 @@ func (s *runState) startPiLawyer(ctx context.Context, role string, mcpPort strin
 	s.processes = append(s.processes, proc)
 	s.mu.Unlock()
 	return nil
+}
+
+// handlePiLawyerExit handles a Pi lawyer that exited with status 0.  Pi in
+// JSON print mode exits with status 0 after any final model response, so the
+// stop reason of the last assistant message tells a model that ended its turn
+// without a tool call from a failed request.  Only the first case is
+// continued.
+func (s *runState) handlePiLawyerExit(ctx context.Context, proc *processRecord, launch *piLawyerLaunch) error {
+	status, err := s.lawyerStatus(ctx, launch.role)
+	if err != nil {
+		return fmt.Errorf("check lawyer status after %s exit: %w", proc.name, err)
+	}
+	if lawyerExitAllowed(status) {
+		return nil
+	}
+	stop := proc.piOutput.lastAssistantStop()
+	if stop.reason != "stop" {
+		return fmt.Errorf("podman process %s exited before case completion: %s", proc.name, stop.describe())
+	}
+	if launch.continuations >= maxPiLawyerContinuations {
+		return fmt.Errorf("podman process %s exited before case completion after %d continuations", proc.name, launch.continuations)
+	}
+	launch.continuations++
+	return s.runPiLawyer(ctx, launch)
 }
 
 func (s *runState) writeRemoteLawyerSkill(role string) error {
@@ -1386,13 +1450,12 @@ func (s *runState) lawyerStatus(ctx context.Context, roleID string) (lawyerStatu
 	return status, nil
 }
 
-func lawyerProcessRole(name string) (string, bool) {
-	for _, prefix := range []string{openClawLawyerProcessPrefix, piLawyerProcessPrefix} {
-		if role, ok := strings.CutPrefix(name, prefix); ok && strings.TrimSpace(role) != "" {
-			return role, true
-		}
+func openClawLawyerRole(name string) (string, bool) {
+	role, ok := strings.CutPrefix(name, openClawLawyerProcessPrefix)
+	if !ok || strings.TrimSpace(role) == "" {
+		return "", false
 	}
-	return "", false
+	return role, true
 }
 
 func (s *runState) handleLawyerExit(ctx context.Context, kind string, name string, roleID string) error {
@@ -1464,7 +1527,7 @@ func (s *runState) startPiCouncil(ctx context.Context, entry councilRosterEntry,
 	proc, err := s.startProcess(ctx, "pi-"+entry.MemberID, "podman", s.opts.PodmanCommand, args, name, &councilProcessTarget{
 		memberID:      entry.MemberID,
 		opportunityID: opportunityID,
-	})
+	}, nil)
 	if err != nil {
 		return err
 	}
@@ -1637,7 +1700,7 @@ func writeJSONFile(path string, value any) error {
 	return nil
 }
 
-func (s *runState) startProcess(ctx context.Context, name string, kind string, command string, args []string, stopName string, councilTarget *councilProcessTarget) (*processRecord, error) {
+func (s *runState) startProcess(ctx context.Context, name string, kind string, command string, args []string, stopName string, councilTarget *councilProcessTarget, piLawyer *piLawyerLaunch) (*processRecord, error) {
 	stdoutPath := filepath.Join(s.logDir, name+".stdout")
 	stderrPath := filepath.Join(s.logDir, name+".stderr")
 	stdout, err := os.Create(stdoutPath)
@@ -1687,6 +1750,7 @@ func (s *runState) startProcess(ctx context.Context, name string, kind string, c
 		finished:    make(chan struct{}),
 
 		stdoutCounter: stdoutCounter,
+		piOutput:      stdoutFilter,
 	}
 	go func() {
 		exit := processExit{
@@ -1710,7 +1774,13 @@ func (s *runState) startProcess(ctx context.Context, name string, kind string, c
 			s.agentErrs <- fmt.Errorf("%s process %s failed: %w", kind, name, waitErr)
 			return
 		}
-		if role, ok := lawyerProcessRole(name); ok {
+		if piLawyer != nil {
+			if err := s.handlePiLawyerExit(ctx, record, piLawyer); err != nil {
+				s.agentErrs <- err
+			}
+			return
+		}
+		if role, ok := openClawLawyerRole(name); ok {
 			if err := s.handleLawyerExit(ctx, kind, name, role); err != nil {
 				s.agentErrs <- err
 			}

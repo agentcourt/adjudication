@@ -15,7 +15,7 @@ MCP is an adapter over the Role API.  Pi and OpenClaw lawyers and Pi jurors use 
 | Clerk | Internal direct-model role in the case process. |
 | Observer | Read-only Role API and MCP role for status and final results. |
 
-`adc run` starts the case process, starts MCP, starts lawyers according to `--auto-lawyers`, `--plaintiff-lawyer-agent`, and `--defendant-lawyer-agent`, and starts a fresh Pi process for each juror opportunity.  A process that exits before completing its active opportunity causes a participant failure.  Lawyer failure fails the case, while juror failure follows the case process's juror dismissal or replacement rule.  A failed deliberating juror is removed from the effective concurrence threshold, and verdict derivation uses the eligible sworn jurors who remain.
+`adc run` starts the case process, starts MCP, starts lawyers according to `--auto-lawyers`, `--plaintiff-lawyer-agent`, and `--defendant-lawyer-agent`, and starts a fresh Pi process for each juror opportunity.  A process that exits before completing its active opportunity causes a participant failure.  The exception is a Pi lawyer whose model ended its session with a normal stop before the case ended: `adc run` continues that session up to 3 times, as the [ADC manual](../manual.md) describes.  Lawyer failure fails the case, while juror failure follows the case process's juror dismissal or replacement rule.  A failed deliberating juror is removed from the effective concurrence threshold, and verdict derivation uses the eligible sworn jurors who remain.
 
 ## Role API
 
@@ -31,7 +31,7 @@ The Role API lives under `/roleapi/v1` on the case API listener.  Every request 
 | `POST /roleapi/v1/do` | Executes support tools, `send_work_notes`, or `submit_decision`. |
 | `POST /roleapi/v1/fail` | Reports external-agent failure for the active opportunity. |
 
-The active opportunity response names the legal tools currently allowed by Lean.  It also includes the current prompt, role-visible case view, legal tool schemas, support tool schemas, remaining turn time, and remaining attempts.  The role should use the returned `opportunity_id` when it sends work notes or submits a decision.
+The active opportunity response names the legal tools currently allowed by Lean.  It also includes the current prompt, legal tool schemas, support tool schemas, remaining turn time, and remaining attempts.  The role-visible case view appears once: in the prompt's `Current view` section for a lawyer or judge, and in the `view` field for a juror.  The role should use the returned `opportunity_id` when it sends work notes or submits a decision.
 
 ## MCP Adapter
 
@@ -39,7 +39,7 @@ The active opportunity response names the legal tools currently allowed by Lean.
 
 The MCP tool list remains stable during the session.  Each opportunity response tells the agent which legal tools are allowed for that turn.  A lawyer or juror should call `wait_for_opportunity`, inspect the returned opportunity when it is ready, use support tools as needed, send work notes, submit one decision, and repeat until the case reports `done` or `failed`.
 
-Standard MCP tools include `wait_for_opportunity`, `get_current_opportunity`, `case_status`, and `get_case_result`.  Non-observer sessions also get `get_case`, `explain_decisions`, `list_case_files`, `read_case_text_file`, `request_case_file`, `read_case_file_bytes`, `get_juror_context`, `send_work_notes`, `submit_decision`, and `report_failure`.  Support tools enforce the same role visibility rules as the prompt.
+Standard MCP tools include `wait_for_opportunity`, `get_current_opportunity`, `case_status`, and `get_case_result`.  Non-observer sessions also get `get_case`, `explain_decisions`, `list_case_files`, `read_case_text_file`, `request_case_file`, `read_case_file_bytes`, `get_juror_context`, `send_work_notes`, `submit_decision`, and `report_failure`.  Support tools enforce the same role visibility rules as the prompt.  Support tools and `send_work_notes` return a summary of the current opportunity, and `get_current_opportunity` and `wait_for_opportunity` return the full opportunity, including the prompt and the role's case view.  `submit_decision` returns the acceptance status, result kind, and action without the engine case state, because that state ignores the role view.
 
 ## Legal Acts
 

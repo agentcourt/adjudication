@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -28,6 +29,8 @@ const (
 	maxRoleAPIRequestBytes   = 64 << 20
 	roleAPIWorkNotesFilename = "work-notes.ndjson"
 )
+
+const fullOpportunityHint = "This is a summary of the current opportunity. Call get_current_opportunity for the full opportunity: the prompt, objective, allowed legal tools, tool specs, constraints, and case view."
 
 type caseAPIServer struct {
 	server *http.Server
@@ -207,7 +210,10 @@ func (r *Runner) executeExternalOpportunityTurn(
 	deadline := time.Now().Add(timeout)
 	attemptsMax := r.cfg.Runtime.Normalized().InvalidAttemptLimit
 	supportBudget := supportToolBudget(r.state)
-	prompt := r.buildRoleAPIPrompt(role, view, opportunity, deadline, timeout, attemptsMax, supportBudget)
+	prompt, err := r.buildRoleAPIPrompt(role, view, opportunity, deadline, timeout, attemptsMax, supportBudget)
+	if err != nil {
+		return TurnLog{}, err
+	}
 	turn := &externalOpportunityTurn{
 		turnIndex:         turnIndex,
 		role:              role,
@@ -580,7 +586,7 @@ func (api *roleAPIServer) statusResponseLocked(req roleAPIRequest) map[string]an
 		return response
 	}
 	response["status"] = "active"
-	response["opportunity"] = api.opportunityPayloadLocked(api.active, true)
+	response["opportunity"] = api.opportunityPayloadLocked(api.active)
 	return response
 }
 
@@ -618,7 +624,15 @@ func (api *roleAPIServer) currentTurnPayloadLocked(turn *externalOpportunityTurn
 	return payload
 }
 
-func (api *roleAPIServer) opportunityPayloadLocked(turn *externalOpportunityTurn, includePrompt bool) map[string]any {
+// opportunitySummaryLocked returns the current-turn fields that support
+// tools return in place of the full opportunity.
+func (api *roleAPIServer) opportunitySummaryLocked(turn *externalOpportunityTurn) map[string]any {
+	summary := api.currentTurnPayloadLocked(turn)
+	summary["full_opportunity"] = fullOpportunityHint
+	return summary
+}
+
+func (api *roleAPIServer) opportunityPayloadLocked(turn *externalOpportunityTurn) map[string]any {
 	payload := api.currentTurnPayloadLocked(turn)
 	payload["objective"] = turn.opportunity.Objective
 	payload["actor_message"] = turn.opportunity.ActorMessage
@@ -627,13 +641,15 @@ func (api *roleAPIServer) opportunityPayloadLocked(turn *externalOpportunityTurn
 	payload["legal_tool_specs"] = api.r.legalToolSpecs(turn.opportunity.AllowedTools)
 	payload["available_tool_specs"] = api.r.roleAPIToolSpecs(turn.role, turn.opportunity)
 	payload["constraints"] = cloneJSONMap(turn.opportunity.Constraints)
-	payload["view"] = turn.view
+	// The juror prompt holds no case view, so only a juror receives the
+	// view here.  Other roles receive it once, in the prompt.
+	if turn.role.Name == "juror" {
+		payload["view"] = turn.view
+	}
 	if agent := api.r.jurorAgentPayload(turn); agent != nil {
 		payload["agent"] = agent
 	}
-	if includePrompt {
-		payload["prompt"] = turn.prompt
-	}
+	payload["prompt"] = turn.prompt
 	return payload
 }
 
@@ -678,6 +694,9 @@ func (api *roleAPIServer) doLocked(req roleAPIRequest) (map[string]any, int) {
 	if req.Tool == "case_status" {
 		response := api.statusResponseLocked(req)
 		response["result"] = map[string]any{"case_status": response["case_status"], "current_turn": response["current_turn"]}
+		if _, ok := response["opportunity"]; ok {
+			response["opportunity"] = api.opportunitySummaryLocked(api.active)
+		}
 		return response, http.StatusOK
 	}
 	if api.expireActiveTurnLocked(time.Now()) {
@@ -699,7 +718,7 @@ func (api *roleAPIServer) doLocked(req roleAPIRequest) (map[string]any, int) {
 		if err != nil {
 			return map[string]any{"ok": false, "error": roleAPIError("write_notes_failed", err.Error())}, http.StatusInternalServerError
 		}
-		return map[string]any{"ok": true, "case_id": api.caseID(), "status": "active", "result": result, "opportunity": api.opportunityPayloadLocked(turn, false)}, http.StatusOK
+		return map[string]any{"ok": true, "case_id": api.caseID(), "status": "active", "result": result, "opportunity": api.opportunitySummaryLocked(turn)}, http.StatusOK
 	case "submit_decision":
 		result, errResponse := api.submitDecisionLocked(turn, req.Arguments)
 		if errResponse != nil {
@@ -712,7 +731,7 @@ func (api *roleAPIServer) doLocked(req roleAPIRequest) (map[string]any, int) {
 		if resultOK, exists := result["ok"].(bool); exists {
 			ok = ok && resultOK
 		}
-		return map[string]any{"ok": ok, "case_id": api.caseID(), "status": "active", "result": result, "opportunity": api.opportunityPayloadLocked(turn, false)}, status
+		return map[string]any{"ok": ok, "case_id": api.caseID(), "status": "active", "result": result, "opportunity": api.opportunitySummaryLocked(turn)}, status
 	}
 }
 
@@ -818,7 +837,7 @@ func (api *roleAPIServer) submitDecisionLocked(turn *externalOpportunityTurn, ar
 		turn.transcript = append(turn.transcript, map[string]any{"action": "pass_turn", "arguments": args, "result": acceptResp})
 		log := TurnLog{Role: turn.role.Name, Prompt: turn.opportunity.Objective, Steps: turn.stepsUsed, Transcript: turn.transcript}
 		api.finishTurnLocked(turn, log, nil)
-		return map[string]any{"acceptance": acceptResp}, nil
+		return map[string]any{"acceptance": withoutState(acceptResp)}, nil
 	case "execute_tool":
 		action, _ := acceptResp["action"].(map[string]any)
 		if action == nil {
@@ -841,10 +860,19 @@ func (api *roleAPIServer) submitDecisionLocked(turn *externalOpportunityTurn, ar
 		}
 		log := TurnLog{Role: turn.role.Name, Prompt: turn.opportunity.Objective, Steps: turn.stepsUsed, Transcript: turn.transcript}
 		api.finishTurnLocked(turn, log, nil)
-		return map[string]any{"acceptance": acceptResp, "result": res}, nil
+		return map[string]any{"acceptance": withoutState(acceptResp), "result": withoutState(res)}, nil
 	default:
 		return nil, map[string]any{"ok": false, "case_id": api.caseID(), "error": roleAPIError("bad_lean_response", "unsupported result_kind: "+resultKind)}
 	}
+}
+
+// withoutState returns a copy of an engine response without the engine
+// case state.  The state ignores the role view, so an agent reads the case
+// through get_case instead.
+func withoutState(resp map[string]any) map[string]any {
+	out := maps.Clone(resp)
+	delete(out, "state")
+	return out
 }
 
 func (api *roleAPIServer) rejectDecisionLocked(turn *externalOpportunityTurn, err error) map[string]any {
@@ -903,12 +931,18 @@ func roleAPIDecisionFromParams(params map[string]any) (map[string]any, error) {
 	}
 }
 
-func (r *Runner) buildRoleAPIPrompt(role spec.RoleSpec, view map[string]any, opportunity leanOpportunity, deadline time.Time, timeout time.Duration, attemptsMax int, supportBudget int) string {
-	systemPrompt := buildSystemPrompt(role, view)
+func (r *Runner) buildRoleAPIPrompt(role spec.RoleSpec, view map[string]any, opportunity leanOpportunity, deadline time.Time, timeout time.Duration, attemptsMax int, supportBudget int) (string, error) {
+	var systemPrompt string
 	if role.Name == "juror" {
 		caseObj, _ := r.state["case"].(map[string]any)
 		_, jurorPersona := r.jurorOpportunityPromptContext(opportunity)
 		systemPrompt = buildJurorSystemPrompt(role, opportunity, jurorPersona, caseObj)
+	} else {
+		var err error
+		systemPrompt, err = buildRoleAPISystemPrompt(role, view)
+		if err != nil {
+			return "", err
+		}
 	}
 	lines := []string{
 		systemPrompt,
@@ -958,7 +992,7 @@ func (r *Runner) buildRoleAPIPrompt(role spec.RoleSpec, view map[string]any, opp
 			lines = append(lines, "- "+name+": "+description)
 		}
 	}
-	return strings.Join(lines, "\n")
+	return strings.Join(lines, "\n"), nil
 }
 
 func (r *Runner) jurorAgentPayload(turn *externalOpportunityTurn) map[string]any {

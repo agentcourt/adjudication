@@ -16,6 +16,25 @@ type piTailLogWriter struct {
 	dst    io.Writer
 	buf    []byte
 	filter piMessageUpdateTailFilter
+	stop   piAssistantStop
+}
+
+// piAssistantStop holds the stop reason and error message of the last
+// assistant message in Pi's JSON event stream.
+type piAssistantStop struct {
+	reason       string
+	errorMessage string
+}
+
+func (s piAssistantStop) describe() string {
+	switch {
+	case s.reason == "":
+		return "Pi printed no assistant message"
+	case s.errorMessage == "":
+		return fmt.Sprintf("the last model response stopped with reason %q", s.reason)
+	default:
+		return fmt.Sprintf("the last model response stopped with reason %q: %s", s.reason, s.errorMessage)
+	}
 }
 
 func newPiTailLogWriter(dst io.Writer) *piTailLogWriter {
@@ -54,7 +73,31 @@ func (w *piTailLogWriter) Flush() error {
 	return w.writeBufferedLine(false)
 }
 
+func (w *piTailLogWriter) lastAssistantStop() piAssistantStop {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.stop
+}
+
+// recordAssistantStop keeps the stop reason of each assistant message_end
+// event.  A line that is not such an event leaves the record unchanged.
+func (w *piTailLogWriter) recordAssistantStop(line []byte) {
+	var event struct {
+		Type    string `json:"type"`
+		Message struct {
+			Role         string `json:"role"`
+			StopReason   string `json:"stopReason"`
+			ErrorMessage string `json:"errorMessage"`
+		} `json:"message"`
+	}
+	if json.Unmarshal(line, &event) != nil || event.Type != "message_end" || event.Message.Role != "assistant" {
+		return
+	}
+	w.stop = piAssistantStop{reason: event.Message.StopReason, errorMessage: event.Message.ErrorMessage}
+}
+
 func (w *piTailLogWriter) writeBufferedLine(newline bool) error {
+	w.recordAssistantStop(w.buf)
 	line := w.filter.filterLine(w.buf)
 	w.buf = nil
 	if _, err := w.dst.Write(line); err != nil {
