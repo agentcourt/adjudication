@@ -1582,17 +1582,20 @@ func writePiSettings(settingsDir string, provider string, model string) error {
 // server and tracks it as a secret, since it holds the MCP bearer token.  The
 // file sits in the Pi agent directory because the adapter skips unapproved
 // project servers in print mode.  With directTools false, the model reaches
-// the case tools through the adapter's single mcp tool.  With brave true, the
-// file adds Brave's MCP server.
+// the case tools through the adapter's single mcp tool.  The case server's
+// text content already holds the whole result as JSON, so
+// appendStructuredContent false stops the adapter from appending a second,
+// indented copy.  With brave true, the file adds Brave's MCP server.
 func (s *runState) writePiMCPConfig(settingsDir string, server string, mcpURL string, directTools bool, brave bool) error {
 	path := filepath.Join(settingsDir, "mcp-adapter.json")
 	s.trackSecretFile(path)
 	servers := map[string]any{
 		server: map[string]any{
-			"url":         mcpURL,
-			"headers":     map[string]string{"Authorization": "Bearer " + s.token},
-			"lifecycle":   "keep-alive",
-			"directTools": directTools,
+			"url":                     mcpURL,
+			"headers":                 map[string]string{"Authorization": "Bearer " + s.token},
+			"lifecycle":               "keep-alive",
+			"directTools":             directTools,
+			"appendStructuredContent": false,
 		},
 	}
 	if brave {

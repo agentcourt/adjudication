@@ -280,7 +280,7 @@ func TestWritePiMCPConfigWritesAdapterConfig(t *testing.T) {
 		if server["headers"].(map[string]any)["Authorization"] != "Bearer token-1" {
 			t.Fatalf("headers = %#v", server["headers"])
 		}
-		if server["lifecycle"] != "keep-alive" || server["requestTimeoutMs"] != nil || server["directTools"] != directTools {
+		if server["lifecycle"] != "keep-alive" || server["requestTimeoutMs"] != nil || server["directTools"] != directTools || server["appendStructuredContent"] != false {
 			t.Fatalf("server = %#v", server)
 		}
 		if _, ok := config["mcpServers"].(map[string]any)[lawyersearch.BraveServer]; ok {
