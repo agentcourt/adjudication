@@ -83,7 +83,7 @@ func TestWorkNotesStayOutOfTurnTranscript(t *testing.T) {
 	response, statusCode := api.doLocked(roleAPIRequest{
 		CaseID:        "case-1",
 		RoleID:        "plaintiff",
-		OpportunityID: "opp-1",
+		OpportunityID: "opp-1-t1",
 		Tool:          "send_work_notes",
 		Arguments:     map[string]any{"notes": "plan, work log, and evidence analysis"},
 	})
@@ -266,12 +266,12 @@ func TestSupportToolsReturnOpportunitySummary(t *testing.T) {
 		response, _ := api.doLocked(roleAPIRequest{
 			CaseID:        "case-1",
 			RoleID:        "plaintiff",
-			OpportunityID: "opp-1",
+			OpportunityID: "opp-1-t1",
 			Tool:          tool,
 			Arguments:     map[string]any{"notes": "notes"},
 		})
 		opportunity, _ := response["opportunity"].(map[string]any)
-		if opportunity["opportunity_id"] != "opp-1" || opportunity["full_opportunity"] != fullOpportunityHint {
+		if opportunity["opportunity_id"] != "opp-1-t1" || opportunity["full_opportunity"] != fullOpportunityHint {
 			t.Fatalf("%s opportunity = %#v", tool, opportunity)
 		}
 		for _, key := range []string{"prompt", "view", "available_tool_specs"} {
@@ -284,6 +284,28 @@ func TestSupportToolsReturnOpportunitySummary(t *testing.T) {
 	full, _ := status["opportunity"].(map[string]any)
 	if full["prompt"] != "full prompt" || full["available_tool_specs"] == nil {
 		t.Fatalf("full opportunity = %#v", full)
+	}
+}
+
+func TestAgentOpportunityIDIsUniquePerTurn(t *testing.T) {
+	api, turn := testRoleAPIWithActiveTurn(t)
+	next := *turn
+	next.turnIndex = 2
+	if turn.agentOpportunityID() == next.agentOpportunityID() {
+		t.Fatalf("turns 1 and 2 share agent opportunity id %q", turn.agentOpportunityID())
+	}
+	if got := api.currentTurnPayloadLocked(turn)["opportunity_id"]; got != "opp-1-t1" {
+		t.Fatalf("payload opportunity_id = %#v", got)
+	}
+	response, statusCode := api.doLocked(roleAPIRequest{
+		CaseID:        "case-1",
+		RoleID:        "plaintiff",
+		OpportunityID: "opp-1",
+		Tool:          "send_work_notes",
+		Arguments:     map[string]any{"notes": "notes"},
+	})
+	if statusCode != http.StatusConflict {
+		t.Fatalf("engine opportunity id status = %d, response = %#v", statusCode, response)
 	}
 }
 

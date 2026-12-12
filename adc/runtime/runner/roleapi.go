@@ -73,6 +73,14 @@ type externalOpportunityTurn struct {
 	done              chan externalOpportunityResult
 }
 
+// agentOpportunityID is the opportunity id that the role API gives agents.
+// The engine id is a hash of the opportunity's content, so consecutive turns
+// that offer the same act, such as the next exhibit, share it.  The turn
+// index makes the agent-facing id unique to this turn.
+func (turn *externalOpportunityTurn) agentOpportunityID() string {
+	return fmt.Sprintf("%s-t%d", turn.opportunity.OpportunityID, turn.turnIndex)
+}
+
 type externalOpportunityResult struct {
 	log TurnLog
 	err error
@@ -611,7 +619,7 @@ func (api *roleAPIServer) currentTurnPayloadLocked(turn *externalOpportunityTurn
 	payload := map[string]any{
 		"role_id":             turn.role.Name,
 		"principal_id":        turn.principalID,
-		"opportunity_id":      turn.opportunity.OpportunityID,
+		"opportunity_id":      turn.agentOpportunityID(),
 		"phase":               turn.opportunity.Phase,
 		"kind":                turn.opportunity.Kind,
 		"deadline_at":         turn.deadline.UTC().Format(time.RFC3339),
@@ -709,7 +717,7 @@ func (api *roleAPIServer) doLocked(req roleAPIRequest) (map[string]any, int) {
 	if !api.turnMatchesActor(turn, req) {
 		return map[string]any{"ok": false, "case_id": api.caseID(), "status": "waiting", "current_turn": api.currentTurnPayloadLocked(turn), "error": roleAPIError("wrong_turn", "current opportunity belongs to another role or principal")}, http.StatusConflict
 	}
-	if req.OpportunityID != "" && req.OpportunityID != turn.opportunity.OpportunityID {
+	if req.OpportunityID != "" && req.OpportunityID != turn.agentOpportunityID() {
 		return map[string]any{"ok": false, "case_id": api.caseID(), "error": roleAPIError("wrong_opportunity", "opportunity_id does not match the active opportunity")}, http.StatusConflict
 	}
 	switch req.Tool {
@@ -1135,7 +1143,7 @@ func (r *Runner) writeWorkNotes(turn *externalOpportunityTurn, notes string) (ma
 		RunID:         strings.TrimSpace(r.cfg.RunID),
 		RoleID:        turn.role.Name,
 		PrincipalID:   turn.principalID,
-		OpportunityID: turn.opportunity.OpportunityID,
+		OpportunityID: turn.agentOpportunityID(),
 		Notes:         notes,
 	}
 	raw, err := json.Marshal(record)
