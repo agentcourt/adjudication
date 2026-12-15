@@ -4,7 +4,7 @@
 
 Agent Arbitration Degree, or AARD, runs an arbitration about one question and returns degree answers.  A complaint states the question, two lawyers build and argue the record, and a council answers with integers from 0 through 100 under the configured judgment standard.  The runtime keeps the case record, enforces turn order and limits, stores admitted evidence, records private lawyer work notes outside the record, and writes a final packet for later review.
 
-AARD supports several operating modes.  `aard case` runs one case and exposes HTTP APIs for lawyers, observers, and optional council members.  `aard run` starts a complete local arbitration with Pi or OpenClaw lawyer containers, a local MCP server, and Pi council agents.  `aard service` runs a long-lived HTTP service that can start and track many `aard run` cases through the Clerk API.  `aard mcp` exposes the case and role APIs through MCP for lawyers, observers, and council members that use MCP instead of direct HTTP.
+AARD supports several operating modes.  `aard case` runs one case and exposes HTTP APIs for lawyers, observers, and optional council members.  `aard run` starts a complete local arbitration with Pi or OpenClaw lawyer containers, a local MCP server, and Pi council agents.  `aard mcp` exposes the case and role APIs through MCP for lawyers, observers, and council members that use MCP instead of direct HTTP.
 
 All commands in this document assume the working directory is `arbd/` unless a command says otherwise.
 
@@ -14,17 +14,14 @@ A case process owns the arbitration.  It owns the current phase, turn order, dea
 
 `aard run` is the complete one-case command.  It embeds the case process in the same Go process, starts an MCP server for the case, starts local Pi or OpenClaw lawyer containers according to `--auto-lawyers`, `--plaintiff-lawyer-agent`, and `--defendant-lawyer-agent`, and starts Pi council agents when deliberation begins.  Its MCP server belongs to that run and exits when the run ends.
 
-`aard service` is the long-lived process.  Its Clerk API starts full `aard run` child processes and tracks them through `clerk.json` files in their output directories.  Its direct case API starts `aard case` child processes for direct HTTP testing and role-proxy use.  Clerk cases are managed through `/clerk/v1`; direct cases are managed through `/api/v1` and the service role proxies.
-
 ## Choosing A Command
 
 | Goal | Command |
 | --- | --- |
 | Run one complete local case with local lawyers and Pi council agents. | `aard run ex1` or `aard run --complaint FILE`. |
 | Run one complete case where one lawyer is an independently running OpenClaw. | `aard run --auto-lawyers defendant` for a remote plaintiff, or `aard run --auto-lawyers plaintiff` for a remote defendant. |
-| Start and track many full runs from an HTTP service. | `aard service`, then `POST /clerk/v1/cases`. |
-| Drive lawyers or council members by direct HTTP instead of local agents. | `aard case`, or `aard service` with `POST /api/v1/cases`. |
-| Give an MCP client access to an existing case or service role API. | `aard mcp --caseapi-base URL`. |
+| Drive lawyers or council members by direct HTTP instead of local agents. | `aard case`. |
+| Give an MCP client access to an existing case role API. | `aard mcp --caseapi-base URL`. |
 | Normalize or check a complaint file. | `aard complain` and `aard validate`. |
 | Build a deterministic case packet for attested complaint input. | `aard case-packet --complaint FILE --packet case.tar.gz --manifest case-packet.json`. |
 | Replay-check a completed packet against its final state. | `aard verify-certificate --dir DIR`. |
@@ -53,7 +50,6 @@ Treat the output directory as the case record for one run.  Preserve `run.json`,
 | `runtime/proceeding/` | Case runner, Lawyer API, Council API, evidence storage, rendering, and policy logic. |
 | `runtime/mcp/` | MCP server that forwards tool calls to the Lawyer and Council APIs. |
 | `runtime/localrun/` | `aard run`: local orchestration for lawyers, MCP, and Pi council agents. |
-| `runtime/service/` | `aard service`: long-running HTTP service, role API proxy, and Clerk API. |
 | `engine/` | Lean degree-arbitration engine used by the Go runtime. |
 | `prompts/` | Lawyer and council prompt files used by the case runner. |
 | `agent-instructions/` | Templates given to lawyers and Pi council agents by `aard run`. |
@@ -105,7 +101,7 @@ An environment file used by examples should export `OPENROUTER_API_KEY`.  It may
 export OPENROUTER_API_KEY=REPLACE_WITH_KEY
 ```
 
-The council pool is a JSONL file with request-spec records.  A local `pool.jsonl` in `arbd/` takes precedence when `--council-pool` is omitted.  If `--council-pool` or Clerk `council_pool_path` is set, use an absolute path unless the intended pool lives under the shared common root.  Persona paths in pool records are resolved from the pool base directory.
+The council pool is a JSONL file with request-spec records.  A local `pool.jsonl` in `arbd/` takes precedence when `--council-pool` is omitted.  If `--council-pool` is set, use an absolute path unless the intended pool lives under the shared common root.  Persona paths in pool records are resolved from the pool base directory.
 
 ## Complaint Files
 
@@ -145,7 +141,7 @@ Use `--file` to provide explicit initial evidence.  The flag may be repeated.  S
   --out-dir out/my-case
 ```
 
-`aard case-packet` packages the same complaint and initial evidence selection into the attested-run input format.  It writes a deterministic `case.tar.gz` and a `case-packet.json` manifest, using the proceeding package's automatic scan and explicit-file validation.  The attested local driver calls this command before uploading packet objects to S3, so local and attested Clerk complaint input share one case-file implementation.
+`aard case-packet` packages the same complaint and initial evidence selection into the attested-run input format.  It writes a deterministic `case.tar.gz` and a `case-packet.json` manifest, using the proceeding package's automatic scan and explicit-file validation.  The attested local driver calls this command before uploading packet objects to S3, so local and attested complaint input share one case-file implementation.
 
 ## Commands
 
@@ -155,16 +151,14 @@ Use `--file` to provide explicit initial evidence.  The flag may be repeated.  S
 | `aard validate` | Validate that a complaint parses. |
 | `aard case-packet` | Build `case.tar.gz` and `case-packet.json` for attested complaint input. |
 | `aard case` | Run one case and expose the private Lawyer and optional Council APIs. |
-| `aard mcp` | Run an MCP server that forwards tools to a Case API or service API base. |
+| `aard mcp` | Run an MCP server that forwards tools to a Case API base. |
 | `aard run` | Run one complete local arbitration with local lawyers and Pi council agents. |
-| `aard service` | Run the long-lived HTTP service, including Clerk APIs for full `aard run` cases. |
 | `aard verify-certificate` | Replay-check `certificate.json` against `state.json` using the Lean engine. |
 
 Use command help to see current flags:
 
 ```bash
 .bin/aard help run
-.bin/aard help service
 ```
 
 ## `aard verify-certificate`
@@ -233,11 +227,11 @@ Important flags:
 
 The default council backend is `direct`.  In direct mode, the case runner samples council members and calls their configured model endpoints.  In `councilapi` mode, the case runner exposes `/councilapi/v1` and waits for external council agents to connect, read the record, and submit answers.
 
-The private Case API has a health endpoint at `/health`.  It returns HTTP `204` after the case process has bound the listener.  `aard run` and `aard service` use that endpoint while waiting for child case startup.
+The private Case API has a health endpoint at `/health`.  It returns HTTP `204` after the case process has bound the listener.  `aard run` uses that endpoint while waiting for case startup.
 
 ## Lawyer API
 
-The Lawyer API is available at `/lawyerapi/v1` on a private `aard case` listener and through the public service proxy.  Lawyer roles are `plaintiff` and `defendant`; the `observer` role is read-only.  Every request includes `case_id`, and lawyer requests include `role_id`.
+The Lawyer API is available at `/lawyerapi/v1` on a private `aard case` listener.  Lawyer roles are `plaintiff` and `defendant`; the `observer` role is read-only.  Every request includes `case_id`, and lawyer requests include `role_id`.
 
 Use `GET /lawyerapi/v1/get` to read the current status.  If a turn is ready, the response includes a prompt, a `turn` object, available tool specs, limits, remaining time, attempts left, and an `opportunity_id`.  Use `GET /lawyerapi/v1/wait` to wait up to the requested timeout for a ready turn or state change.  Use `GET /lawyerapi/v1/status` for role status and `GET /lawyerapi/v1/result` for final result information.
 
@@ -303,7 +297,7 @@ The `POST /councilapi/v1/fail` endpoint lets a supervising process report counci
 
 ## MCP
 
-`aard mcp` exposes AARD role APIs as MCP tools.  It needs one Case API or service API base URL.  MCP sessions are bound by query parameters.  A lawyer session uses `/mcp?case_id=CASE_ID&role_id=plaintiff`, `/mcp?case_id=CASE_ID&role_id=defendant`, or `/mcp?case_id=CASE_ID&role_id=observer`.  A council session uses `/mcp?case_id=CASE_ID&member_id=C1`.
+`aard mcp` exposes AARD role APIs as MCP tools.  It needs one Case API base URL.  MCP sessions are bound by query parameters.  A lawyer session uses `/mcp?case_id=CASE_ID&role_id=plaintiff`, `/mcp?case_id=CASE_ID&role_id=defendant`, or `/mcp?case_id=CASE_ID&role_id=observer`.  A council session uses `/mcp?case_id=CASE_ID&member_id=C1`.
 
 Start a standalone MCP server:
 
@@ -319,10 +313,10 @@ Important flags:
 
 | Flag | Meaning |
 | --- | --- |
-| `--caseapi-base` | Base URL for the Case API or service API.  Required. |
+| `--caseapi-base` | Base URL for the Case API.  Required. |
 | `--listen` | MCP listen address.  Default: `127.0.0.1:19800`. |
 | `--bearer-token` | Optional bearer token required for MCP requests. |
-| `--api-bearer-token` | Optional bearer token sent from MCP to the Case API or service. |
+| `--api-bearer-token` | Optional bearer token sent from MCP to the Case API. |
 | `--session-ttl` | Idle session lifetime.  `0` disables expiry. |
 | `--session-cleanup-interval` | Interval for deleting expired sessions. |
 | `--allow-origin` | Allowed browser Origin.  May repeat. |
@@ -435,7 +429,7 @@ API-key mode is supported by the code.  It requires `OPENAI_API_KEY` and passes 
 
 ## Secrets And Access
 
-Treat Codex `auth.json`, any staged per-lawyer Codex home, Pi lawyer `auth.json` files, `mcp-adapter.json` files, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, service bearer tokens, MCP bearer tokens, and generated remote-lawyer skill files as secrets.  The generated remote-lawyer skill contains an MCP server JSON object with the MCP server bearer token and the assigned case and role parameters.  Give that file only to the OpenClaw instance assigned to that role.
+Treat Codex `auth.json`, any staged per-lawyer Codex home, Pi lawyer `auth.json` files, `mcp-adapter.json` files, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, MCP bearer tokens, and generated remote-lawyer skill files as secrets.  The generated remote-lawyer skill contains an MCP server JSON object with the MCP server bearer token and the assigned case and role parameters.  Give that file only to the OpenClaw instance assigned to that role.
 
 Run packets can contain case evidence, filings, private lawyer work notes, and process logs.  They should be handled as case material.  The command examples use placeholder environment files and hostnames so the manual can be copied without exposing local credentials or machine names.
 
@@ -478,327 +472,6 @@ curl -i http://127.0.0.1:9001/health
 
 Give the generated skill file to the remote OpenClaw.  The file contains the case id, role id, MCP URL, bearer token, server JSON, and the exact work loop.  The remote OpenClaw should configure MCP, call `wait_for_opportunity`, act on ready turns, send work notes before filings, submit admissible evidence when allowed, and stop when `wait_for_opportunity` returns `done`, `failed`, or `error`.
 
-## `aard service`
-
-`aard service` is the long-lived HTTP service.  It has three groups of routes.  The Clerk routes under `/clerk/v1` start and manage full `aard run` child processes.  The direct case routes under `/api/v1` start `aard case` child processes.  The role proxy routes under `/lawyerapi/v1` and `/councilapi/v1` forward role calls by `case_id` for direct `/api/v1/cases` records.
-
-Start the service:
-
-```bash
-.bin/aard service \
-  --listen 127.0.0.1:19790 \
-  --out-root out/service \
-  --aard-bin .bin/aard
-```
-
-The service prints `aard service listening on http://HOST:PORT` to stderr after binding the listener.
-
-Important flags:
-
-| Flag | Meaning |
-| --- | --- |
-| `--listen` | Service listen address.  Default: `127.0.0.1:19790`. |
-| `--registry-dir` | Directory for `/api/v1/cases` records.  Defaults to `<out-root>/registry`. |
-| `--out-root` | Parent output directory for service-managed cases.  Default: `out/service`. |
-| `--aard-bin` | Path to the `aard` binary used for child processes.  Default: current executable. |
-| `--common-root` | Shared `common/` tree passed to child cases when requested. |
-| `--engine` | Lean engine binary passed to child cases when requested. |
-| `--bearer-token` | Optional service bearer token. |
-| `--case-startup-timeout` | Startup wait for `/api/v1/cases` child Case API health. |
-| `--attested-driver` | Path to `arbd/tools/run-arbd-attested.py` for attested Clerk runs. |
-| `--attested-uv` | Optional `uv` executable used as `uv run <attested-driver>`. |
-| `--attested-parser` | Optional attestation parser path passed to the attested driver. |
-| `--attested-input-prefix` | Default S3 input prefix for attested Clerk runs. |
-| `--attested-output-prefix` | Default S3 output prefix for attested Clerk runs. |
-| `--attested-output-root` | Default S3 output root for attested Clerk runs. |
-| `--attested-exec-ami` | Default exec AMI for attested Clerk runs. |
-| `--attested-dev-host` | Default `dev` host used by the attested driver. |
-| `--attested-remote-attest-dir` | Default launcher directory on `dev`. |
-| `--attested-aws-region` | Default AWS region. |
-| `--attested-instance-type` | Default EC2 instance type. |
-| `--attested-iam-instance-profile` | Default exec instance profile. |
-| `--attested-image-tar-s3` | Default S3 URI for the AARD attested workload image tar. |
-| `--attested-root-volume-size-gb` | Default exec root volume size in GiB. |
-| `--attested-exec-poll-attempts` | Default exec host poll attempts. |
-| `--attested-poll-interval-seconds` | Default attested driver poll interval. |
-| `--attested-timeout-seconds` | Default attested driver timeout. |
-| `--attested-expected-pcr4` | Expected PCR4 for attested Clerk verification. |
-| `--attested-expected-pcr7` | Expected PCR7 for attested Clerk verification. |
-| `--attested-expected-pcr12` | Expected PCR12 for attested Clerk verification. |
-
-If `--bearer-token` is set, every service request must include `Authorization: Bearer TOKEN`.  This token protects Clerk, case-management, role-proxy, artifact, and evidence routes alike.  The private `aard case` APIs started by child processes do not enforce the service bearer token.
-
-## Clerk API
-
-The Clerk API starts and tracks full `aard run` child processes.  It stores one record in each run output directory as `clerk.json`.  Listing scans immediate child directories under `--out-root` and reads those records.  There is no separate Clerk index.
-
-The service role proxy routes are for direct `/api/v1/cases` records.  A Clerk-started run has its own case process and MCP server inside the child `aard run` process.  Remote lawyers use the MCP URL and generated skill from that run, while operators use Clerk routes to inspect the run record, final result, primary artifacts, and submitted evidence.
-
-Create a case:
-
-```bash
-pool="../common/data/personas/pool.jsonl"
-
-curl -sS -X POST http://127.0.0.1:19790/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data @- <<EOF
-{
-    "example": "ex1",
-    "lawyer_auth": "codex",
-    "codex_auth_path": "$HOME/.codex/auth.json",
-    "council_pool_path": "$pool"
-}
-EOF
-```
-
-Create a case from an explicit complaint:
-
-```bash
-pool="../common/data/personas/pool.jsonl"
-
-curl -sS -X POST http://127.0.0.1:19790/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data @- <<EOF
-{
-    "case_id": "arbd-custom-20260603123000",
-    "complaint_path": "work/my-case/complaint.md",
-    "case_files": ["work/my-case/source-a.pdf", "work/my-case/source-b.txt"],
-    "out_dir": "arbd-custom-20260603123000",
-    "lawyer_auth": "codex",
-    "codex_auth_path": "$HOME/.codex/auth.json",
-    "council_pool_path": "$pool"
-}
-EOF
-```
-
-Create an attested example run:
-
-```bash
-.bin/aard service \
-  --listen 127.0.0.1:19790 \
-  --out-root out/service \
-  --aard-bin .bin/aard \
-  --attested-driver "$(pwd)/tools/run-arbd-attested.py" \
-  --attested-exec-ami ami-REPLACE \
-  --attested-output-root s3://agentcourt-data/arbattest/aard-runs \
-  --attested-expected-pcr4 PCR4_HEX \
-  --attested-expected-pcr7 PCR7_HEX
-```
-
-```bash
-curl -sS -X POST http://127.0.0.1:19790/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data @- <<EOF
-{
-    "case_id": "attested-ex3-20260616120000",
-    "run_id": "aard-ex3-20260616120000",
-    "example": "ex3",
-    "execution": {
-        "mode": "attested",
-        "attestation": {
-            "input_prefix": "s3://agentcourt-data/arbattest/aard-inputs/aard-ex3-20260616120000",
-            "output_prefix": "s3://agentcourt-data/arbattest/aard-runs/aard-ex3-20260616120000"
-        }
-    }
-}
-EOF
-```
-
-Create an attested run from an explicit complaint:
-
-```bash
-curl -sS -X POST http://127.0.0.1:19790/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data @- <<EOF
-{
-    "case_id": "attested-custom-20260616123000",
-    "run_id": "aard-custom-20260616123000",
-    "complaint_path": "work/my-case/complaint.md",
-    "case_files": ["work/my-case/source-a.txt", "work/my-case/source-b.pdf"],
-    "execution": {
-        "mode": "attested",
-        "attestation": {
-            "input_prefix": "s3://agentcourt-data/arbattest/aard-inputs/aard-custom-20260616123000",
-            "output_prefix": "s3://agentcourt-data/arbattest/aard-runs/aard-custom-20260616123000"
-        }
-    }
-}
-EOF
-```
-
-Attested Clerk execution accepts the same case selectors as local Clerk execution: either `example`, or `complaint_path` with optional `case_files`.  For complaint input, the attested driver calls `aard case-packet` on the service host, uploads `case.tar.gz` and `case-packet.json` under the S3 input prefix through `dev`, and sends packet hashes to the exec AMI.  Attested mode rejects unsupported runtime overrides such as `policy_path`, `council_pool_path`, OpenClaw settings, Pi settings, and timeout overrides.
-
-The `execution` object is optional for existing local Clerk clients.  If it is present, `execution.mode` is required and must be `local` or `attested`; local mode rejects nested attestation config.  Attested mode requires `execution.attestation`, an S3 `input_prefix`, an exec AMI, expected PCR4, expected PCR7, and the attested driver path, with those values supplied by service flags or by the request.
-
-Attested mode verifies before completion.  The service passes `--verify` to the attested driver and rejects `verify: false`.  The Clerk record reaches `completed` only after the driver exits successfully, writes `verification.log`, extracts `aard-output/`, and leaves a readable `aard-output/run.json`.
-
-[AARD Docker Image Runbook](Dockerfile.md) and [Attested AARD Dev Host Requirements](docs/attested-dev-host.md) document the image build, S3 layout, dev-host requirements, artifact set, and verification checks for attested execution.  The manual describes the Clerk API shape and service behavior, while those runbooks describe the remote execution environment.  Keep the AMI id, expected PCR values, image tar S3 path, input prefixes, and output prefixes in those runbooks current when rebuilding the exec AMI or attested workload image.
-
-The `out_dir` field, when present, must name an immediate child of the service output root.  If it is omitted, Clerk uses `<out-root>/<case_id>`.  Clerk refuses to start a run in a nonempty output directory.
-
-List Clerk cases:
-
-```bash
-curl -sS http://127.0.0.1:19790/clerk/v1/cases
-curl -sS 'http://127.0.0.1:19790/clerk/v1/cases?status=running'
-```
-
-Inspect one Clerk case:
-
-```bash
-curl -sS http://127.0.0.1:19790/clerk/v1/cases/arbd-custom-20260603123000
-```
-
-Read final result or pending status:
-
-```bash
-curl -sS http://127.0.0.1:19790/clerk/v1/cases/arbd-custom-20260603123000/result
-```
-
-Read live or final attestation events for an attested case:
-
-```bash
-curl -sS http://127.0.0.1:19790/clerk/v1/cases/attested-ex3-20260616120000/attestation/events
-```
-
-List and read output artifacts:
-
-```bash
-curl -sS http://127.0.0.1:19790/clerk/v1/cases/arbd-custom-20260603123000/artifacts
-curl -sS http://127.0.0.1:19790/clerk/v1/cases/arbd-custom-20260603123000/artifacts/digest.md
-```
-
-Read submitted evidence by evidence id:
-
-```bash
-curl -sS http://127.0.0.1:19790/clerk/v1/cases/arbd-custom-20260603123000/evidence/EVIDENCE_ID
-```
-
-Kill a Clerk case:
-
-```bash
-curl -sS -X POST http://127.0.0.1:19790/clerk/v1/cases/arbd-custom-20260603123000/kill
-```
-
-Kill sends interrupt, waits 10 seconds, and then kills the child process if it has not exited.  After a service restart, Clerk reads disk records from the output root and reconciles active-looking records before returning them.  If terminal `run.json` exists, Clerk marks the record completed or failed from that artifact; otherwise it marks the record failed with `service restarted and child process is not attached`.
-
-Artifact routes serve only the exact artifact names returned by the artifact list endpoint, such as `run.json`, `state.json`, `certificate.json`, `digest.md`, `transcript.md`, `work-notes.ndjson`, `events.ndjson`, `evidence-manifest.json`, `clerk.stdout`, and `clerk.stderr`.  For attested Clerk records, the same endpoint also lists downloaded top-level attestation files when present: `run.env`, `progress.log`, `launcher.log`, `run.log`, `manifest.json`, `manifest.sha384`, `attestation.b64`, `attestation.txt`, `verification.log`, `case.tar.gz`, `case-packet.json`, `aard-output.tar.gz`, and `aard-partial.tar.gz`.  Artifact routes do not serve arbitrary output files, process logs outside the listed set, generated remote-lawyer skill files, or staged Codex auth directories.  An unlisted artifact name returns `unknown_artifact`; a listed artifact whose file is absent returns `artifact_missing`.
-
-The result and evidence routes read from the materialized AARD output packet.  Local Clerk runs use the run output directory directly.  Attested Clerk runs use the extracted `aard-output/` directory after verification, or the extracted `aard-partial/` directory for inspection after a failed remote run.
-
-Clerk create request fields mirror `aard run` options in structured JSON:
-
-| JSON field | Meaning |
-| --- | --- |
-| `example` | Example name under `examples/`.  Clerk checks `examples/EXAMPLE/complaint.md` before starting the child process and returns `unknown_example` when the complaint is missing. |
-| `case_id` | Case id override.  Generated form: `arbd-YYYYMMDDHHMMSS-RANDOM`. |
-| `run_id` | Run id override. |
-| `complaint_path` | Complaint file path.  Required unless `example` is set. |
-| `case_files` | Initial evidence paths. |
-| `out_dir` | Output directory child under `--out-root`. |
-| `policy_path` | Policy JSON path. |
-| `council_size` | Council size override. |
-| `judgment_standard` | Judgment standard override. |
-| `attorney_instructions` | Standing attorney instructions path. |
-| `prompt_dir` | Prompt directory override. |
-| `attorney_common_prompt` | Attorney common prompt file. |
-| `attorney_arguments_prompt` | Attorney arguments prompt file. |
-| `attorney_rebuttals_prompt` | Attorney rebuttals prompt file. |
-| `common_root` | Shared common root. |
-| `council_pool_path` | Council pool JSONL path. |
-| `caseapi_addr` | Private Case API address. |
-| `mcp_listen` | MCP listen address. |
-| `mcp_bearer_token` | MCP bearer token. |
-| `council_timeout_seconds` | Council turn timeout. |
-| `lawyer_timeout_seconds` | Lawyer turn timeout. |
-| `max_response_bytes` | Runtime response byte limit. |
-| `invalid_attempt_limit` | Invalid attempt limit. |
-| `engine_path` | Lean engine binary. |
-| `lawyer_instructions` | Lawyer instruction template. |
-| `remote_lawyer_skill` | Remote lawyer skill template. |
-| `council_instructions` | Pi council instruction template. |
-| `auto_lawyers` | `both`, `plaintiff`, or `defendant`. |
-| `plaintiff_lawyer_agent` | `openclaw` or `pi` for a locally started plaintiff lawyer. |
-| `defendant_lawyer_agent` | `openclaw` or `pi` for a locally started defendant lawyer. |
-| `lawyer_model` | Lawyer model. |
-| `lawyer_thinking` | Lawyer thinking level. |
-| `lawyer_auth` | `auto`, `codex`, or `api-key`. |
-| `lawyer_search` | `openai`, `brave`, or `both`. |
-| `codex_auth_path` | Codex `auth.json` path. |
-| `mcp_public_base_url` | Public MCP base URL for remote lawyers. |
-| `docker_command` | Docker command. |
-| `podman_command` | Podman command. |
-| `openclaw_image` | OpenClaw image. |
-| `openclaw_timeout_seconds` | OpenClaw agent timeout. |
-| `openclaw_lawyer_start_delay_seconds` | Delay between local OpenClaw lawyer starts when both sides use OpenClaw. |
-| `pi_image` | Pi container image. |
-| `pi_mcp_adapter` | Pi MCP adapter path or package source. |
-| `council_output_limit_bytes` | Total stdout plus stderr limit per Pi council process. |
-| `docker_mcp_host` | Host name Docker containers use to reach MCP. |
-| `podman_mcp_host` | Host name Podman containers use to reach MCP. |
-| `execution` | Optional execution object.  Omit for local execution, or set `mode` to `local` or `attested`. |
-
-Attested request fields live under `execution.attestation`:
-
-| JSON field | Meaning |
-| --- | --- |
-| `verify` | Optional verification request.  `false` is rejected. |
-| `driver_path` | Attested driver path. |
-| `uv` | Optional `uv` executable used as `uv run <driver_path>`. |
-| `parser` | Optional attestation parser path. |
-| `input_prefix` | S3 prefix containing staged attested inputs. |
-| `output_prefix` | S3 prefix for this run's terminal artifacts. |
-| `output_root` | S3 parent prefix used when `output_prefix` is omitted. |
-| `exec_ami` | Exec AMI. |
-| `dev_host` | Host used by the attested driver to start the exec AMI. |
-| `remote_attest_dir` | Launcher directory on `dev`. |
-| `aws_region` | AWS region. |
-| `instance_type` | EC2 instance type. |
-| `iam_instance_profile` | Exec instance profile. |
-| `image_tar_s3` | S3 URI for the AARD attested workload image tar. |
-| `root_volume_size_gb` | Exec root volume size in GiB. |
-| `exec_poll_attempts` | Exec host poll attempts. |
-| `poll_interval_seconds` | Attested driver poll interval. |
-| `timeout_seconds` | Attested driver timeout. |
-| `expected_pcr4` | Expected PCR4. |
-| `expected_pcr7` | Expected PCR7. |
-| `expected_pcr12` | Expected PCR12. |
-
-`clerk.json` contains `case_id`, `run_id`, `example`, `pid`, `status`, `out_dir`, `stdout_log`, `stderr_log`, timestamps, exit code, final summary, and error text.  Attested records also contain `execution.mode`, the requested execution object, the resolved attested config after service defaults, and an attestation record with status, S3 prefixes, local archive paths, extracted output path, manifest hash, attestation text path, and verification log path.  `clerk.stdout` captures the child stdout, which is `aard run` for local Clerk cases and the attested driver for attested Clerk cases.
-
-## Direct Case Service API
-
-The `/api/v1/cases` API starts `aard case` children instead of full `aard run` children.  It is useful when the lawyers or council members will be driven through HTTP directly, without the local OpenClaw and Pi agents that `aard run` starts.  It stores case records under `--registry-dir` and can proxy `/lawyerapi/v1` and `/councilapi/v1` calls to the active child by `case_id`.  If the request supplies `out_dir`, that directory must be an immediate child of the service output root.
-
-Create a direct service case:
-
-```bash
-curl -sS -X POST http://127.0.0.1:19790/api/v1/cases \
-  -H 'content-type: application/json' \
-  --data '{
-    "case_id": "api-case-1",
-    "complaint_path": "examples/ex1/complaint.md",
-    "out_dir": "out/service/api-case-1",
-    "council_backend": "councilapi"
-  }'
-```
-
-List and inspect:
-
-```bash
-curl -sS http://127.0.0.1:19790/api/v1/cases
-curl -sS http://127.0.0.1:19790/api/v1/cases/api-case-1
-curl -sS http://127.0.0.1:19790/api/v1/cases/api-case-1/result
-```
-
-Cancel:
-
-```bash
-curl -sS -X POST http://127.0.0.1:19790/api/v1/cases/api-case-1/cancel
-```
-
-Artifact routes serve only listed artifact names from a case output directory, including `state.json`, `certificate.json`, `service-logs/aard.stdout`, and `service-logs/aard.stderr` for service child process logs.  `GET /api/v1/cases/{case_id}/artifacts` lists known artifacts, and `GET /api/v1/cases/{case_id}/artifacts/{name}` serves one exact listed artifact name.  An unlisted artifact name returns `unknown_artifact`; a listed artifact whose file is absent returns `artifact_missing`.  `GET /api/v1/cases/{case_id}/evidence/{evidence_id}` serves accepted evidence by evidence id when the manifest contains a readable file name.
-
 ## Output Packet
 
 Every completed or failed case writes a run packet under its output directory.  The exact file set depends on how far the case progressed, but these are the main files:
@@ -820,7 +493,6 @@ Every completed or failed case writes a run packet under its output directory.  
 | `evidence-store/` | Stored evidence bytes. |
 | `submitted-evidence/` | Accepted lawyer-submitted evidence copies. |
 | `local-run.json` | `aard run` summary and run-level options. |
-| `clerk.json` | Clerk service record when the run was started through Clerk. |
 
 Useful inspection commands:
 
@@ -843,9 +515,7 @@ A lawyer failure fails the case.  Examples include deadline expiration and exhau
 
 ## Failure And Status
 
-Case status can be `draft`, active phase names, `closed`, or `failed` inside the case state.  Service records use process-oriented statuses such as `starting`, `running`, `completed`, `failed`, `killing`, and `killed`.  A completed service process may still contain a failed case if `run.json` reports `status: "failed"`.
-
-`aard case` exits `0` for a procedural case failure when it has recorded the failure and written the final packet.  It writes a stdout summary with `status: "failed"`, `error`, and a structured `failure` object.  A process-level error, such as an unreadable complaint or unavailable engine, exits nonzero and reports an error.
+Case status can be `draft`, active phase names, `closed`, or `failed` inside the case state.  `aard case` exits `0` for a procedural case failure when it has recorded the failure and written the final packet.  It writes a stdout summary with `status: "failed"`, `error`, and a structured `failure` object.  A process-level error, such as an unreadable complaint or unavailable engine, exits nonzero and reports an error.
 
 `aard run` treats lawyer process failure as case failure or run failure depending on where the failure occurs.  It treats council process failure as council-member dismissal when AARD still has the same member opportunity ready.  It kills and reports a council process that writes more than the configured council output limit.
 
@@ -887,30 +557,6 @@ pool="../common/data/personas/pool.jsonl"
   ex3
 ```
 
-Run `ex1` through Clerk:
-
-```bash
-.bin/aard service \
-  --listen 127.0.0.1:19790 \
-  --out-root out/service \
-  --aard-bin .bin/aard
-```
-
-In another terminal:
-
-```bash
-curl -sS -X POST http://127.0.0.1:19790/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data @- <<EOF
-{
-    "example": "ex1",
-    "lawyer_auth": "codex",
-    "codex_auth_path": "$HOME/.codex/auth.json",
-    "council_pool_path": "../common/data/personas/pool.jsonl"
-}
-EOF
-```
-
 ## Troubleshooting
 
 If `aard run` fails before starting agents, check environment variables first.  `OPENROUTER_API_KEY` must be set for Pi council agents.  Codex auth mode needs a readable `auth.json`, and API-key mode needs `OPENAI_API_KEY`.
@@ -918,8 +564,6 @@ If `aard run` fails before starting agents, check environment variables first.  
 If OpenClaw containers cannot reach MCP, check the MCP URL from the same network context as the container or remote OpenClaw.  A direct terminal `curl` may not prove that an agent process has the same access.  Test `/health` on the MCP public base URL and fix any VM, NAT, firewall, or local-forward problem before starting the remote lawyer.
 
 If a remote OpenClaw says the MCP health endpoint disappeared after deliberation, check whether `aard run` already finished and shut down MCP.  Final results are in the local output directory, especially `run.json`, `digest.md`, and `transcript.md`.  The remote OpenClaw may not be able to retrieve the final result through MCP after the local run exits.
-
-If a Clerk record reports `service restarted and child process is not attached`, the service found an active-looking `clerk.json` record without a current process handle and without terminal `run.json`.  The service does not reattach to that process.  Inspect the output directory, process table, and recorded `pid` before deciding whether any external cleanup is required.
 
 If a run directory is rejected as nonempty, choose a new output directory.  AARD run packets are intended to be immutable records for one case run.  Reusing an output directory mixes artifacts and makes review unreliable.
 
@@ -929,8 +573,6 @@ If a council member fails, inspect `events.ndjson` for `council_member_removed` 
 
 A local `aard run` gives each OpenClaw Docker container and each Pi Podman container a name that starts with `aard-` and the case id.  When the case ends, `aard run` removes each named container with `container rm -f`, even when the container's local `docker run` or `podman run` client has already exited, and then deletes staged credentials.  After the run, `docker ps` and `podman ps` should list no container from it.  A container that remains after `run.json` reaches a terminal status is a runner cleanup defect, not part of the case record.
 
-If an attested Clerk run stays `running` or reaches `failed`, inspect the Clerk record before using SSH or EC2 console output.  The record contains the resolved `input_prefix`, `output_prefix`, exec AMI, local output directory, verification state, and driver logs.  Use `/attestation/events` to check whether `aard run` is still writing lifecycle events, then read `progress.log`, `launcher.log`, and the S3 output prefix named by the record.
-
 If an attested run fails before lawyers start, check the exact S3 input prefix first.  The prefix must contain `auth.json` and `keys.sh`, and complaint-packet mode also needs `case.tar.gz` and `case-packet.json` written by the driver.  Missing secrets, stale Codex auth, an old attested workload image, or an OpenClaw container that lacks host networking will fail before lawyer filings begin.
 
-If attestation verification fails, treat the run as unverified even when `aard-output.tar.gz` exists.  Compare `manifest.json`, `manifest.sha384`, `attestation.txt`, and `verification.log`, then check the expected PCR values in the AARD Docker runbook before accepting any AMI or image change.  A completed AARD output packet without verified attestation can support debugging, but the Clerk record should not be treated as an attested completion.
+If attestation verification fails, treat the run as unverified even when `aard-output.tar.gz` exists.  Compare `manifest.json`, `manifest.sha384`, `attestation.txt`, and `verification.log`, then check the expected PCR values in the AARD Docker runbook before accepting any AMI or image change.  A completed AARD output packet without verified attestation can support debugging, but the run should not be treated as an attested completion.

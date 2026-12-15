@@ -10,8 +10,7 @@ The implemented interface is `adc pacer`, which reads a run's SQLite database an
 | `adc pacer` | Implemented record listing and retrieval from `run.db`. |
 | Dedicated AACER HTTP API | Proposed. |
 | Dedicated AACER website | Proposed. |
-| ADC service artifact and evidence routes | Implemented access to selected run files and evidence, described in the [manual](../manual.md#service-api). |
-| Shared web servers | Implemented service console and run reports, described in the [web runbook](../../web/runbook.md). |
+| Web report server | Implemented run reports, described in the [web runbook](../../web/runbook.md). |
 
 ## Example docket
 

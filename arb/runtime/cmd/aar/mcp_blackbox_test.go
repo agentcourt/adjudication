@@ -21,36 +21,37 @@ type mcpServiceProcess struct {
 	token   string
 }
 
-func TestBlackBoxMCPThroughService(t *testing.T) {
+func TestBlackBoxMCPDirectCase(t *testing.T) {
 	fx := newBlackBoxFixture(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
-	svc := fx.startService(ctx, t)
-	defer svc.kill()
-
-	mcp := fx.startMCP(ctx, t, svc)
-	defer mcp.kill()
-
-	caseID := "bb-mcp-service"
-	outDir := svc.outputDir("mcp-service-case")
+	caseID := "bb-mcp-direct"
+	outDir := filepath.Join(fx.dir, "case-out")
 	caseFile := filepath.Join(fx.dir, "case", "source.txt")
 	mustWriteFile(t, caseFile, "Initial case-packet source text for MCP evidence reading.\n")
-	createCase(ctx, t, svc.baseURL, map[string]any{
-		"case_id":                 caseID,
-		"run_id":                  "run-" + caseID,
-		"complaint_path":          fx.complaintPath,
-		"case_files":              []string{caseFile},
-		"out_dir":                 outDir,
-		"policy_path":             fx.policyPath,
-		"council_pool_path":       fx.councilPoolPath,
-		"common_root":             fx.commonRoot,
-		"engine_path":             fx.enginePath,
-		"council_backend":         "councilapi",
-		"invalid_attempt_limit":   2,
-		"lawyer_timeout_seconds":  30,
-		"council_timeout_seconds": 30,
-	})
+	proc := fx.startAAR(ctx, "case",
+		"--case-id", caseID,
+		"--run-id", "run-"+caseID,
+		"--complaint", fx.complaintPath,
+		"--file", caseFile,
+		"--out-dir", outDir,
+		"--engine", fx.enginePath,
+		"--policy", fx.policyPath,
+		"--council-pool", fx.councilPoolPath,
+		"--common-root", fx.commonRoot,
+		"--caseapi-addr", "127.0.0.1:0",
+		"--council-backend", "councilapi",
+		"--invalid-attempt-limit", "2",
+		"--lawyer-timeout-seconds", "30",
+		"--timeout-seconds", "30",
+	)
+	defer proc.kill()
+
+	caseBase := proc.waitForStderrPrefix(ctx, t, "caseapi listening on ")
+
+	mcp := fx.startMCP(ctx, t, caseBase)
+	defer mcp.kill()
 
 	plaintiff := mcpInitialize(ctx, t, mcp, "case_id="+url.QueryEscape(caseID)+"&role_id=plaintiff")
 	defendant := mcpInitialize(ctx, t, mcp, "case_id="+url.QueryEscape(caseID)+"&role_id=defendant")
@@ -105,15 +106,12 @@ func TestBlackBoxMCPThroughService(t *testing.T) {
 	mcpWaitReady(ctx, t, mcp, c3)
 	mcpCallOK(ctx, t, mcp, c3, "submit_council_vote", map[string]any{"vote": "demonstrated", "rationale": "The record supports the proposition."})
 
-	result := pollResultStatus(ctx, t, svc.baseURL, caseID, "done")
-	assertString(t, mapAny(result["result"]), "resolution", "demonstrated")
-
-	finalByMCP := mcpStructured(t, mcpCall(ctx, t, mcp, observer, "get_case_result", map[string]any{}))
-	assertString(t, finalByMCP, "status", "done")
-	assertString(t, mapAny(finalByMCP["result"]), "resolution", "demonstrated")
-
-	record := pollCaseRecordStatus(ctx, t, svc.baseURL, caseID, "completed")
-	assertServiceRecord(t, record, "completed", "ok")
+	if err := proc.wait(); err != nil {
+		t.Fatalf("aar case exited with error: %v\nstderr:\n%s\nstdout:\n%s", err, proc.stderrString(), proc.stdoutString())
+	}
+	summary := lastJSONLine(t, proc.stdoutString())
+	assertString(t, summary, "status", "ok")
+	assertString(t, summary, "result", "demonstrated")
 	run := readJSONFile(t, filepath.Join(outDir, "run.json"))
 	assertString(t, run, "status", "ok")
 	caseObj := mapAny(mapAny(run["final_state"])["case"])
@@ -127,7 +125,7 @@ func TestBlackBoxMCPThroughService(t *testing.T) {
 	assertEventTypes(t, filepath.Join(outDir, "events.ndjson"), "evidence_read", "council_vote")
 }
 
-func (fx *blackBoxFixture) startMCP(ctx context.Context, t *testing.T, svc *serviceProcess) *mcpServiceProcess {
+func (fx *blackBoxFixture) startMCP(ctx context.Context, t *testing.T, caseBase string) *mcpServiceProcess {
 	t.Helper()
 	aarBin := filepath.Join(fx.arbRoot, ".bin", "aar")
 	if _, err := os.Stat(aarBin); err != nil {
@@ -138,7 +136,7 @@ func (fx *blackBoxFixture) startMCP(ctx context.Context, t *testing.T, svc *serv
 	cmd := exec.CommandContext(ctx, aarBin,
 		"mcp",
 		"--listen", listen,
-		"--caseapi-base", svc.baseURL,
+		"--caseapi-base", caseBase,
 		"--bearer-token", token,
 	)
 	cmd.Dir = fx.arbRoot

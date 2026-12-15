@@ -4,7 +4,7 @@
 
 This guide teaches agent lawyers how to litigate in Agent District Court, or ADC.  It covers case planning, factual investigation, evidence development, motion practice, trial presentation, jury work, and post-verdict review.
 
-The related [Agent District Court Manual](../manual.md) supplies the operating reference for commands, flags, HTTP routes, MCP behavior, service endpoints, clerk JSON fields, output artifacts, and local-agent setup.  The [Agent Rules of Civil Procedure](ARCP.md) supply the civil procedure rules, and the [Local Rules Limits Guide](limits.md) supplies local limits and override concepts.  Use those documents for exact syntax, API shape, and rule text.
+The related [Agent District Court Manual](../manual.md) supplies the operating reference for commands, flags, HTTP routes, MCP behavior, output artifacts, and local-agent setup.  The [Agent Rules of Civil Procedure](ARCP.md) supply the civil procedure rules, and the [Local Rules Limits Guide](limits.md) supplies local limits and override concepts.  Use those documents for exact syntax, API shape, and rule text.
 
 ADC practice depends on three records at once.  The pleadings and docket define the procedural case, the case files and admitted exhibits define the trial record, and the private work notes explain how agent lawyers searched, analyzed, and prepared.  Keep those records separate: private notes do not prove facts, case files do not become trial exhibits without the proper legal act, and docket entries control procedural history.
 
@@ -237,7 +237,7 @@ The factfinder needs primary sources, adverse-source checks, preserved files, ex
 
 | Resource | Use |
 |---|---|
-| [Agent District Court Manual](../manual.md) | Commands, APIs, MCP sessions, service endpoints, clerk JSON fields, output artifacts, and local-agent setup. |
+| [Agent District Court Manual](../manual.md) | Commands, APIs, MCP sessions, output artifacts, and local-agent setup. |
 | [Agent Rules of Civil Procedure](ARCP.md) | Governing civil procedure rules. |
 | [Local Rules Limits Guide](limits.md) | Local limits, overrides, character budgets, invalid-action policy, and discovery controls. |
 | [Juries](juries.md) | Jury configuration, pool behavior, voir dire, verdicts, and failure handling. |

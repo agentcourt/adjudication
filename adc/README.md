@@ -6,16 +6,16 @@ ADC starts from either a situation file, a complaint, or a scenario JSON file.  
 
 The current external-agent path uses a case-owned HTTP Role API and a Streamable HTTP MCP adapter.  Pi and OpenClaw lawyers connect through MCP.  Pi jurors connect through MCP when `adc run` starts a fresh juror agent for an active juror opportunity from a JSONL request-spec pool.  If a deliberating juror agent fails, ADC removes that juror from the effective concurrence count and derives any verdict from the eligible jurors who remain.
 
-Jury size and verdict threshold are case-policy settings.  `adc case`, `adc scenario`, and `adc run` accept `--juror-count`, `--unanimous-required`, and `--minimum-concurring`; the Clerk create API accepts `juror_count`, `unanimous_required`, and `minimum_concurring`.  When those values are omitted, ADC uses the scenario policy or the default six-person unanimous jury.
+Jury size and verdict threshold are case-policy settings.  `adc case`, `adc scenario`, and `adc run` accept `--juror-count`, `--unanimous-required`, and `--minimum-concurring`.  When those values are omitted, ADC uses the scenario policy or the default six-person unanimous jury.
 
 ## Documentation
 
-The manual documents commands and HTTP APIs.  The attested runbook documents the Docker image, exec AMI, S3 artifact layout, and verification procedure.  A Clerk-managed attested run uses the manual's `adc service` section with the ADC Docker runbook and dev-host requirements.
+The manual documents commands and HTTP APIs.  The attested runbook documents the Docker image, exec AMI, S3 artifact layout, and verification procedure.
 
 | Document | Use |
 | --- | --- |
-| [Agent District Court Manual](manual.md) | Commands and operating details for `adc case`, `adc scenario`, `adc run`, `adc service`, Role API, MCP, Clerk routes, attested Clerk requests, `attestation/events`, output files, failure behavior, and troubleshooting. |
-| [ADC Docker Image Runbook](Dockerfile.md) | ADC base image, attested workload image, exec AMI launch path, S3 input and output prefixes, live `events.ndjson`, attestation artifacts, local driver commands, Clerk service sequence, verification, and troubleshooting. |
+| [Agent District Court Manual](manual.md) | Commands and operating details for `adc case`, `adc scenario`, `adc run`, Role API, MCP, output files, failure behavior, and troubleshooting. |
+| [ADC Docker Image Runbook](Dockerfile.md) | ADC base image, attested workload image, exec AMI launch path, S3 input and output prefixes, live `events.ndjson`, attestation artifacts, local driver commands, verification, and troubleshooting. |
 | [Attested ADC Dev Host Requirements](docs/attested-dev-host.md) | `dev` host layout, AWS region, AMI, instance profile, S3 permissions, secret files, Docker build requirements, expected PCR values, and operational checks. |
 | [Attested ADC run helper](tools/run-one-attested-adc.sh) | One-complaint attested run helper that stages `auth.json` and `keys.sh`, selects run-specific S3 prefixes, and invokes the verified local driver. |
 | [Agent District Court Practice Guide](docs/practice.md) | Pleadings, discovery, evidence search, evidence analysis, trial work, jury instructions, closings, and deliberation. |
@@ -83,38 +83,12 @@ export OPENROUTER_API_KEY=REPLACE_WITH_KEY
   --codex-auth PATH/TO/auth.json
 ```
 
-Run the Clerk service:
-
-```bash
-.bin/adc service \
-  --listen 127.0.0.1:19870 \
-  --output-root out/adc-service \
-  --adc-bin .bin/adc \
-  --engine .bin/adcengine
-```
-
-Create a local-agent case through the Clerk service:
-
-```bash
-curl -sS -X POST http://127.0.0.1:19870/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data '{
-    "mode": "run",
-    "case_id": "adc-ex1",
-    "complaint_path": "examples/ex1/complaint.md",
-    "out_dir": "out/adc-service/adc-ex1",
-    "lawyer_auth": "codex",
-    "codex_auth_path": "PATH/TO/auth.json",
-    "juror_personas": "../common/data/personas/pool.jsonl"
-  }'
-```
-
 ## Repository Layout
 
 | Path | Purpose |
 | --- | --- |
 | `engine/` | Lean rule engine, proofs, and Lake project. |
-| `runtime/` | Go CLI, runtime, Role API, MCP adapter, local run code, and Clerk service. |
+| `runtime/` | Go CLI, runtime, Role API, MCP adapter, and local run code. |
 | `agent-instructions/` | Templates passed to lawyers and Pi jurors. |
 | `etc/` | Court profile files. |
 | `examples/` | Example case source documents. |

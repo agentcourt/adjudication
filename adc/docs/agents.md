@@ -64,9 +64,3 @@ Remote lawyers use the same MCP path.  Start `adc run` with `--auto-lawyers defe
 Pi jurors come from a JSONL request-spec pool.  The runner binds the selected persona text to the juror opportunity prompt, and `adc run` writes each selected juror's Pi configuration from the request spec.  The Pi configuration includes the OpenRouter endpoint, model, provider data, quantization data, output-token setting, and MCP server configuration.  Each process handles one opportunity.  A later opportunity for the same juror starts a fresh process.
 
 Each Pi process has an output byte cap.  If the process exceeds the cap or exits before completing the active opportunity, `adc run` reports the failure to the case process.  The case process then decides whether the juror can be replaced or dismissed under the current state.
-
-## Clerk Service
-
-`adc service` creates child case processes and proxies Role API calls by `case_id`.  A create request with omitted `mode` or `mode: "run"` starts `adc run`, which gives the service the full local-agent path.  A create request with `mode: "direct"` starts `adc case` or `adc scenario` without starting local OpenClaw or Pi processes.
-
-Each child case writes one `service-case.json` in its output directory.  The service uses that file to recover known cases on restart.  If the service cannot persist the record for a running case, it marks the case failed and stops the child process rather than letting memory and disk disagree.

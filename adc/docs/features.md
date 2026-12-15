@@ -10,5 +10,5 @@
 | Protective orders | Judge actions record and lift orders.  Access enforcement based on those orders remains unimplemented.  See [Protective Orders](protectiveorders.md). |
 | Court profiles | Built-in profiles select jurisdiction policy, and local-rule overrides adjust supported limits.  See [Courts](courts.md) and [Local Rules Limits](limits.md). |
 | Scenario execution | JSON scenarios supply initial state, role definitions, deterministic turns or an opportunity loop, and assertions.  The [manual](../manual.md#scenario-files) describes input and validation. |
-| Record access | `adc pacer` lists and fetches docket entries and filings from SQLite.  Service APIs expose run artifacts and submitted evidence.  See [AACER](aacer.md). |
+| Record access | `adc pacer` lists and fetches docket entries and filings from SQLite.  See [AACER](aacer.md). |
 | Judge evaluation | Fixture-based suites score decisions and compare prompts through the runtime and Lean validator.  See [Judge Evaluations](../../evals/adc/judge/README.md). |

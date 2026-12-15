@@ -14,7 +14,6 @@ The streams have different purposes.  `events.ndjson` and `run.db` describe case
 | Final result | `run.json` | JSON | Authoritative final machine-readable result. |
 | Transcript and digest | `transcript.md`, `digest.md` | Markdown | Human-readable summaries written after the run. |
 | Local-agent logs | `logs/` | Plain text and JSON lines | MCP, OpenClaw, and Pi process output from `adc run`. |
-| Service child logs | `service-logs/` | Plain text | Child stdout and stderr captured by `adc service`. |
 
 ## Structured Events
 
@@ -36,12 +35,6 @@ A lawyer should use work notes for plans, evidence-search logs, analysis, dead e
 
 These logs are outside the formal case record.  They are useful for diagnosing agent startup, MCP configuration, model failures, excessive output, and cases where a local agent exits before completing an opportunity.  If a local juror exceeds its configured output byte cap, `adc run` reports that failure to the case process through the Role API.
 
-## Service Logs
-
-`adc service` captures each child process's stdout and stderr under `service-logs/` in that case output directory.  It also writes `service-case.json`, which records the case id, run id, mode, child PID while active, status, output directory, private case API base URL, log paths, final summary, and error message when one exists.
-
-The service polls the child case API `/health` endpoint during startup.  If the case API does not become healthy before the configured timeout, the service marks the case failed.  If the service cannot persist a status update to `service-case.json`, it records a failure in memory and stops the child process.
-
 ## Reading A Run
 
-For case behavior, start with `run.json`, `digest.md`, and `transcript.md`.  For exact action sequence, read `events.ndjson` or query the SQLite `events` table.  For external-agent planning, read `work-notes.ndjson`; for process failures, read the relevant file under `logs/` or `service-logs/`.
+For case behavior, start with `run.json`, `digest.md`, and `transcript.md`.  For exact action sequence, read `events.ndjson` or query the SQLite `events` table.  For external-agent planning, read `work-notes.ndjson`; for process failures, read the relevant file under `logs/`.

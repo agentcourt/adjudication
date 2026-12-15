@@ -2,22 +2,20 @@
 
 ## Scope
 
-This specification defines the external behavior of `aar mcp`.  The process exposes one Model Context Protocol endpoint for lawyer, observer, and council assignments, and forwards tool calls to the AAR service Lawyer and Council HTTP APIs.  The AAR service and the per-case runner remain the authorities for case state, turn order, deadlines, attempt budgets, evidence custody, filing validation, council voting, and terminal artifacts.
-
-This specification assumes the service topology described in [AAR Process And HTTP Specification](aar-spec.md).  `aar service` runs the public HTTP manager, starts `aar case` child processes, and routes role API calls by `case_id`.  `aar mcp` stores only MCP session state: the session id, `case_id`, assignment type, principal id, creation time, and last-seen time.
+This specification defines the external behavior of `aar mcp`.  The process exposes one Model Context Protocol endpoint for lawyer, observer, and council assignments, and forwards tool calls to the AAR Lawyer and Council HTTP APIs.  The per-case runner remains the authority for case state, turn order, deadlines, attempt budgets, evidence custody, filing validation, council voting, and terminal artifacts.  `aar mcp` stores only MCP session state: the session id, `case_id`, assignment type, principal id, creation time, and last-seen time.
 
 ## Process Model
 
-`aar mcp` starts one long-running HTTP server.  It requires one `--caseapi-base` URL for a private case listener or the public service.  The adapter appends `/lawyerapi/v1` or `/councilapi/v1` for the session assignment.  It accepts optional bearer authentication for MCP clients and optional bearer authentication for the AAR service APIs it calls.
+`aar mcp` starts one long-running HTTP server.  It requires one `--caseapi-base` URL for a private case listener.  The adapter appends `/lawyerapi/v1` or `/councilapi/v1` for the session assignment.  It accepts optional bearer authentication for MCP clients and optional bearer authentication for the AAR APIs it calls.
 
 The process supports these command-line options:
 
 | Option | Meaning |
 | --- | --- |
 | `--listen` | HTTP listen address.  Default: `127.0.0.1:19780`. |
-| `--caseapi-base` | Required private Case API or public service base URL. |
+| `--caseapi-base` | Required private Case API base URL. |
 | `--bearer-token` | Optional bearer token required from MCP clients. |
-| `--api-bearer-token` | Optional bearer token sent to AAR service API requests. |
+| `--api-bearer-token` | Optional bearer token sent to the AAR Case API. |
 | `--session-ttl` | Idle MCP session lifetime.  Default: `30m`; `0` disables expiry. |
 | `--session-cleanup-interval` | Interval for background deletion of expired sessions.  Default: `1m`. |
 | `--allow-origin` | Additional allowed HTTP `Origin` value.  May be repeated. |
@@ -106,7 +104,7 @@ Council sessions also expose:
 
 ## Wait Semantics
 
-`wait_for_opportunity` forwards to the service role API `/wait` endpoint for the session assignment.  It accepts `timeout_ms`, `after_version`, and `after_opportunity_id`.  `timeout_ms` defaults to 25 seconds and is capped at 25 seconds.  Callers should repeat the tool call while the returned state is `waiting`.
+`wait_for_opportunity` forwards to the role API `/wait` endpoint for the session assignment.  It accepts `timeout_ms`, `after_version`, and `after_opportunity_id`.  `timeout_ms` defaults to 25 seconds and is capped at 25 seconds.  Callers should repeat the tool call while the returned state is `waiting`.
 
 The returned structured content includes the AAR response plus adapter fields.  `state` is one of `ready`, `waiting`, `done`, `failed`, or `error`.  When AAR returns a wait version, the adapter copies it to `after_version`; when AAR returns a current opportunity id, the adapter copies it to `after_opportunity_id`.
 
@@ -114,7 +112,7 @@ The client loop is deterministic.  If `state` is `waiting`, call `wait_for_oppor
 
 ## Tool Calls And Forwarding
 
-For `get_current_opportunity`, the adapter sends `GET /get` to the session's AAR role API.  For lawyer and observer `case_status`, it sends `GET /status`; for lawyer and observer `get_case_result`, it sends `GET /result`.  All other tool calls use the service role API `POST /do`.
+For `get_current_opportunity`, the adapter sends `GET /get` to the session's AAR role API.  For lawyer and observer `case_status`, it sends `GET /status`; for lawyer and observer `get_case_result`, it sends `GET /result`.  All other tool calls use the role API `POST /do`.
 
 Before forwarding an ordinary tool call, the adapter fetches the current assignment state through `GET /get`.  It then builds the AAR `POST /do` body with the bound `case_id`, the bound `role_id` or `member_id`, the requested tool name, and the tool arguments.  For plaintiff, defendant, and council member sessions, the adapter injects the current `turn.opportunity_id`; observer sessions do not receive an injected opportunity id.
 
@@ -124,7 +122,7 @@ The adapter does not decide whether a legal act is timely, complete, or allowed 
 
 A successful `tools/call` JSON-RPC response contains an MCP tool result.  The result has text content, `structuredContent` containing the AAR or adapter JSON object, and `isError` indicating whether the adapter considered the tool call unsuccessful.  The text content begins with a compact summary of keys such as `ok`, `status`, `state`, `message`, `after_version`, `after_opportunity_id`, `role_id`, `member_id`, and `case_id`, then includes the full JSON object so MCP clients that expose only text content still receive evidence lists, case records, read bytes, prompts, and tool results.
 
-HTTP errors from the AAR service become structured tool content where possible.  Non-2xx AAR responses are decoded as JSON when the service returns JSON, tagged with `ok: false`, and include `http_status`.  Transport failures, malformed JSON, and wait-tool failures produce `state: "error"` or an adapter error object.
+HTTP errors from the AAR role APIs become structured tool content where possible.  Non-2xx AAR responses are decoded as JSON when the API returns JSON, tagged with `ok: false`, and include `http_status`.  Transport failures, malformed JSON, and wait-tool failures produce `state: "error"` or an adapter error object.
 
 JSON-RPC errors are reserved for MCP request failures: malformed JSON-RPC, missing session headers, unknown methods, invalid initialization bindings, and invalid `tools/call` parameters.  A rejected filing, stale opportunity id, bad evidence request, missing case, inactive runner, or exhausted attempt budget belongs in the MCP tool result because AAR processed the tool request.
 
@@ -132,7 +130,7 @@ JSON-RPC errors are reserved for MCP request failures: malformed JSON-RPC, missi
 
 `--bearer-token` protects the MCP endpoint.  It is the token remote agents present in the MCP server definition.  The health endpoint remains unauthenticated so process supervisors and local tests can verify readiness without an assignment token.
 
-`--api-bearer-token` protects calls from `aar mcp` to `aar service`.  The adapter adds that token as `Authorization: Bearer {token}` on every forwarded AAR HTTP request.  The adapter must not log either bearer token.
+`--api-bearer-token` protects calls from `aar mcp` to the Case API.  The adapter adds that token as `Authorization: Bearer {token}` on every forwarded AAR HTTP request.  The adapter must not log either bearer token.
 
 Origin checks apply when a client sends an `Origin` header.  Localhost origins are allowed by default.  Browser clients from other origins require explicit `--allow-origin` values.
 
@@ -140,4 +138,4 @@ Origin checks apply when a client sends an `Origin` header.  Localhost origins a
 
 The adapter writes transport logs to stderr.  It logs session creation, session deletion, assignment type, case id, principal id, wait results, forwarded tool names, HTTP status, and AAR `ok` values.  It must not log bearer tokens, full tool payloads, evidence bytes, lawyer filings, council rationales, or private work notes.
 
-The AAR case packet remains the source of record evidence, filings, events, work notes, votes, and final results.  MCP logs explain transport behavior only.  When a run fails, operators should read the MCP log with the service registry, child stdout and stderr logs, `run.json`, `events.ndjson`, `work-notes.ndjson`, and the evidence manifest.
+The AAR case packet remains the source of record evidence, filings, events, work notes, votes, and final results.  MCP logs explain transport behavior only.  When a run fails, operators should read the MCP log with child stdout and stderr logs, `run.json`, `events.ndjson`, `work-notes.ndjson`, and the evidence manifest.

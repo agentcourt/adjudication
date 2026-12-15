@@ -4,11 +4,11 @@ Agent Arbitration (AAR) decides one proposition through an adversarial record an
 
 ## Documentation
 
-The manual documents commands and HTTP APIs.  The attested runbook documents the Docker image, exec AMI, S3 artifact layout, and verification procedure.  A Clerk-managed attested run uses the manual's `aar service` and Clerk API sections with the attested Docker runbook and dev-host requirements.
+The manual documents commands and HTTP APIs.  The attested runbook documents the Docker image, exec AMI, S3 artifact layout, and verification procedure.
 
 | Document | Use |
 | --- | --- |
-| [Agent Arbitration Manual](manual.md) | Commands and operating details for `aar case`, `aar run`, `aar council-replay`, `aar juror-replay`, `aar service`, `aar mcp`, Lawyer and Council APIs, Clerk routes, attested Clerk requests, `attestation/events`, output files, failure behavior, and troubleshooting. |
+| [Agent Arbitration Manual](manual.md) | Commands and operating details for `aar case`, `aar run`, `aar council-replay`, `aar juror-replay`, `aar mcp`, Lawyer and Council APIs, output files, failure behavior, and troubleshooting. |
 | [AAR Docker Image Runbook](Dockerfile.md) | AAR base image, attested workload image, exec AMI launch path, S3 input and output prefixes, `events.ndjson`, attestation artifacts, local driver commands, and verification. |
 | [Attested AAR Dev Host Requirements](docs/attested-dev-host.md) | `dev` host layout, AWS region, AMI, instance profile, S3 permissions, secret files, Docker build requirements, expected PCR values, and operational checks. |
 | [Council and Juror Replay Guide](docs/council-replay.md) | Same-spec council replay, experimental juror replay, snapshot selection, model config creation, replay output files, and troubleshooting. |
@@ -53,15 +53,6 @@ export OPENROUTER_API_KEY=REPLACE_WITH_KEY
   ex01
 ```
 
-Start the Clerk service when cases should be created and managed through HTTP:
-
-```bash
-.bin/aar service \
-  --listen 127.0.0.1:19770 \
-  --out-root out/service \
-  --aar-bin .bin/aar
-```
-
 ## Juror Replay
 
 `aar juror-replay` runs one fresh Pi council-member deliberation from an existing AAR output packet with a selected model config and persona.  Use it from `arb/` after building `.bin/aar`; it requires `OPENROUTER_API_KEY`, a runnable Pi image, and access to the configured container command.  The [Agent Arbitration Manual](manual.md#aar-juror-replay) gives the full command, model-config creation steps, output files, and troubleshooting notes.
@@ -92,7 +83,7 @@ jq --arg member "$member" '
 | [AAR Docker Image Runbook](Dockerfile.md) | Attested Docker image and exec runbook. |
 | `docs/` | Rules, practice guide, API/process specs, evidence handling, policy notes, and proof references. |
 | `engine/` | Lean arbitration engine and proofs. |
-| `runtime/` | Go CLI, case runtime, HTTP APIs, MCP adapter, local run code, and service. |
+| `runtime/` | Go CLI, case runtime, HTTP APIs, MCP adapter, and local run code. |
 | `agent-instructions/` | Templates for local lawyers, remote OpenClaw lawyers, and Pi council agents. |
 | `examples/` | Example complaints and case packets. |
 | `prompts/` | Prompt templates used by the case runtime. |

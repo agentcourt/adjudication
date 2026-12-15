@@ -2,9 +2,9 @@
 
 ## Ownership
 
-The AAR service owns the case.  A case owns the current opportunity, the phase, the deadline, remaining attempts, evidence state, filings, council state, votes, events, final result, and failure state.  Agents act against the case through HTTP or MCP, but agent processes, containers, scripts, and transport sessions do not decide arbitration consequences.
+The AAR case process owns the case.  A case owns the current opportunity, the phase, the deadline, remaining attempts, evidence state, filings, council state, votes, events, final result, and failure state.  Agents act against the case through HTTP or MCP, but agent processes, containers, scripts, and transport sessions do not decide arbitration consequences.
 
-An opportunity is the unit that can fail because a participant did not act correctly.  The service detects participant failures when the opportunity deadline expires, invalid tool calls exhaust the attempt budget, the assigned agent process exits while AAR still reports the same opportunity as ready, or a supervised council agent exceeds its output byte limit before completing the opportunity.  Those failures are procedural case facts, so AAR records them in case state rather than treating them as local process errors.
+An opportunity is the unit that can fail because a participant did not act correctly.  AAR detects participant failures when the opportunity deadline expires, invalid tool calls exhaust the attempt budget, the assigned agent process exits while AAR still reports the same opportunity as ready, or a supervised council agent exceeds its output byte limit before completing the opportunity.  Those failures are procedural case facts, so AAR records them in case state rather than treating them as local process errors.
 
 ## Rules
 

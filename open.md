@@ -88,16 +88,6 @@ adjudication documents claim it does.  Nothing keeps the two in step.
 The alternative was a dead link.  Worth revisiting if `attest` gains a canonical
 location for this document.
 
-### Clerk status filter accepts any value
-
-`runtime/service/clerk.go:173` filters the case list by exact string match with no
-validation against known statuses.  `?status=bogus` returns HTTP 200 with an empty
-list, which an operator cannot distinguish from "no cases in that state".
-
-Noted but not changed: rejecting unknown values is a behavior change to an
-operator API, and the current behavior is defensible as a filter that matches
-nothing.
-
 ### Additional procedural limits
 
 The [limits guide](adc/docs/limits.md) separates implemented policy fields and
@@ -134,11 +124,7 @@ ADC runs `121858` and `125433`, and AARD run `124351`.
 `Result.Council` repeats the council roster without member status.  Left alone
 deliberately: it records the council as constituted, and constitution and outcome
 are separate facts.  The outcome is in `final_state` within the same file, and as
-of `49f6a3a` also in `digest.md` and the Clerk `result` route.
-
-`/health` on `aar service` returns 404.  This is not a defect.  The manual
-attributes `/health` to the Case API and the MCP server, and `runtime/service/`
-registers no such route.  My expectation was wrong.
+of `49f6a3a` also in `digest.md`.
 
 `adc/runtime/casegen/prompts/complaint_draft_system.md:8` reports as a broken
 Markdown link.  It is a `[label](path)` format template inside backticks,

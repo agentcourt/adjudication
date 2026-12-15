@@ -6,13 +6,13 @@ ADC runs civil-litigation cases through a Lean procedural engine and a Go runtim
 
 A complaint-driven run prepares a single-claim case packet and private lawyer strategy files before starting the proceeding.  A scenario-driven run starts from an existing JSON scenario.  Lean selects the next opportunity, validates the proposed action, and returns the resulting state or a rejection.  Go handles model requests, deadlines, case-file access, storage, and reports.
 
-`adc case` and `adc scenario` support direct model roles and selected external roles.  `adc run` starts Pi or OpenClaw lawyers through MCP and a fresh Pi juror process for each juror opportunity.  Judge and clerk roles run inside the case process.  `adc service` creates and tracks child cases through HTTP.
+`adc case` and `adc scenario` support direct model roles and selected external roles.  `adc run` starts Pi or OpenClaw lawyers through MCP and a fresh Pi juror process for each juror opportunity.  Judge and clerk roles run inside the case process.
 
 The two built-in [court profiles](courts.md) share the engine and differ in subject-matter jurisdiction policy.  [Local-rule limits](limits.md) control selected procedural budgets.  [Jury pools](juries.md) supply model request specifications and personas for voir dire and deliberation.
 
 ## Records And Verification
 
-Each run records accepted actions, final state, events, and reports.  `adc pacer` reads docket entries and filings from the run database.  The service exposes selected artifacts and evidence through HTTP.  The [web servers](../../web/README.md) provide service management and filesystem report views.
+Each run records accepted actions, final state, events, and reports.  `adc pacer` reads docket entries and filings from the run database.  The [web report server](../../web/README.md) provides filesystem report views.
 
 `adc verify-certificate` replays recorded engine transitions and compares the result with the claimed final state.  The [proof status](../../docs/proof-notes.md) describes the Lean results and their assumptions.  Evidence assessment and model reasoning remain review questions.
 

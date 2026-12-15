@@ -16,7 +16,7 @@ These documents cover AAR rules, practice guidance, process specifications, evid
 
 | Document | Use |
 | --- | --- |
-| [AAR Process And HTTP Specification](aar-spec.md) | Case process, service endpoints, role APIs, results, and failures. |
+| [AAR Process And HTTP Specification](aar-spec.md) | Case process, role APIs, results, and failures. |
 | [AAR MCP Specification](aar-mcp-spec.md) | MCP transport, sessions, tools, and forwarding. |
 | [AAR MCP Test Plan](aar-mcp-test.md) | External MCP process test plan. |
 | [AAR Case Failures](case-failures.md) | Case and council failure rules. |

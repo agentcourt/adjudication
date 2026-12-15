@@ -2,15 +2,15 @@
 
 ## Scope
 
-This plan tests the behavior specified in [AAR MCP Specification](aar-mcp-spec.md).  Tests should exercise the MCP adapter as an HTTP and JSON-RPC process that forwards to AAR service role APIs.  Tests should not depend on OpenClaw, Pi, live model calls, browser tools, or direct Lean calls.
+This plan tests the behavior specified in [AAR MCP Specification](aar-mcp-spec.md).  Tests should exercise the MCP adapter as an HTTP and JSON-RPC process that forwards to AAR role APIs.  Tests should not depend on OpenClaw, Pi, live model calls, browser tools, or direct Lean calls.
 
 The core boundary is the adapter boundary.  `aar mcp` owns authentication, session binding, session expiry, stable tool lists, wait normalization, opportunity-id injection, and transport logging.  AAR owns case state, role authorization, phase rules, attempt budgets, evidence validation, and final results.
 
 ## Test Setups
 
-Use three test setups.  Unit tests should instantiate `mcpServer` with `httptest` and fake AAR HTTP servers.  Process tests should run `.bin/aar mcp` against fake AAR HTTP servers and communicate over real HTTP.  Service-backed process tests should run `aar service`, `aar mcp`, and a small AAR case, then drive assignments through MCP JSON-RPC.
+Use three test setups.  Unit tests should instantiate `mcpServer` with `httptest` and fake AAR HTTP servers.  Process tests should run `.bin/aar mcp` against fake AAR HTTP servers and communicate over real HTTP.  Case-backed process tests should run a small `aar case` and `aar mcp`, then drive assignments through MCP JSON-RPC.
 
-Each test should retain useful logs on failure.  Process tests should keep adapter stdout, adapter stderr, fake AAR request logs, JSON-RPC requests, JSON-RPC responses, and the temporary service output directory.  Service tests should also retain the service registry, child stdout and stderr logs, `run.json`, `events.ndjson`, `work-notes.ndjson`, and MCP logs.
+Each test should retain useful logs on failure.  Process tests should keep adapter stdout, adapter stderr, fake AAR request logs, JSON-RPC requests, JSON-RPC responses, and the temporary output directory.  Case tests should also retain child stdout and stderr logs, `run.json`, `events.ndjson`, `work-notes.ndjson`, and MCP logs.
 
 ## Test Matrix
 
@@ -25,10 +25,10 @@ Each test should retain useful logs on failure.  Process tests should keep adapt
 | MCP-7 | Unit | AAR error propagation | AAR `ok: false`, non-2xx, and transport failures become structured MCP tool results. |
 | MCP-8 | Process | Startup and health | `.bin/aar mcp` starts with required base URL, serves `/health`, and rejects invalid flags. |
 | MCP-9 | Process | Logs | Adapter logs contain session and forwarding metadata without tokens or payloads. |
-| MCP-10 | Service | Lawyer assignment | A plaintiff or defendant can wait, inspect evidence, send notes, and submit a legal act through MCP. |
-| MCP-11 | Service | Observer assignment | An observer can inspect status, case data, events, evidence, and final results without mutating the case. |
-| MCP-12 | Service | Council assignment | A council member can wait, inspect the record, read evidence, and submit one vote through MCP. |
-| MCP-13 | Service | Terminal states | Completed and failed cases produce `done` or `failed` wait results without requiring access to private runner ports. |
+| MCP-10 | Case | Lawyer assignment | A plaintiff or defendant can wait, inspect evidence, send notes, and submit a legal act through MCP. |
+| MCP-11 | Case | Observer assignment | An observer can inspect status, case data, events, evidence, and final results without mutating the case. |
+| MCP-12 | Case | Council assignment | A council member can wait, inspect the record, read evidence, and submit one vote through MCP. |
+| MCP-13 | Case | Terminal states | Completed and failed cases produce `done` or `failed` wait results without requiring access to private runner ports. |
 
 ## Unit Tests
 
@@ -54,15 +54,15 @@ MCP-9 should start the process with known tokens and issue initialize, tools/lis
 
 Process tests should avoid fixed sleeps.  They should start the process, poll `/health`, run JSON-RPC calls, then stop the process through the test context or process signal.  A failed test should retain adapter stdout, adapter stderr, and fake AAR request logs.
 
-## Service Tests
+## Case Tests
 
-MCP-10 should run `aar service`, `aar mcp`, and a small case with `council_backend: "councilapi"`.  The test should initialize a plaintiff or defendant MCP session, call `wait_for_opportunity`, inspect the returned prompt and turn, call evidence readers, call `send_work_notes`, and submit a valid `submit_decision`.  It should assert that AAR receives the injected opportunity id and that work notes appear in `work-notes.ndjson` outside the case record.
+MCP-10 should run `aar mcp` and a small `aar case` with `--council-backend councilapi`.  The test should initialize a plaintiff or defendant MCP session, call `wait_for_opportunity`, inspect the returned prompt and turn, call evidence readers, call `send_work_notes`, and submit a valid `submit_decision`.  It should assert that AAR receives the injected opportunity id and that work notes appear in `work-notes.ndjson` outside the case record.
 
-MCP-11 should initialize an observer session for the same service-managed case.  It should call `case_status`, `get_case`, `get_turn`, `list_events`, evidence readers, and `get_case_result`.  It should attempt a mutating lawyer or council tool and assert that the call is rejected without changing AAR state.
+MCP-11 should initialize an observer session for the same case.  It should call `case_status`, `get_case`, `get_turn`, `list_events`, evidence readers, and `get_case_result`.  It should attempt a mutating lawyer or council tool and assert that the call is rejected without changing AAR state.
 
 MCP-12 should advance a case to deliberation, initialize a council member session, call `wait_for_opportunity`, inspect record evidence, and submit `submit_council_vote`.  The test should assert that the forwarded vote uses the bound `member_id`, not a caller-supplied member id inside arguments.  It should also assert that a lawyer session cannot receive or use council vote authority.
 
-MCP-13 should cover terminal behavior.  For a successful case, `wait_for_opportunity` should return `state: "done"` and `get_case_result` should include final resolution, vote tally, council votes, rationales, final reason, and deliberation round.  For a lawyer-failed case, a service-managed lawyer or observer session should return `state: "failed"` or terminal result data that matches `run.json`.  For a council-member failure that does not fail the case, the failed council session should report failure while other council sessions can continue if AAR rules allow.
+MCP-13 should cover terminal behavior.  For a successful case, `wait_for_opportunity` should return `state: "done"` and `get_case_result` should include final resolution, vote tally, council votes, rationales, final reason, and deliberation round.  For a lawyer-failed case, a lawyer or observer session should return `state: "failed"` or terminal result data that matches `run.json`.  For a council-member failure that does not fail the case, the failed council session should report failure while other council sessions can continue if AAR rules allow.
 
 ## Assertions And Artifacts
 
@@ -70,10 +70,10 @@ Every MCP test should assert the JSON-RPC envelope, not only HTTP status.  Succe
 
 Every forwarding test should inspect the fake AAR request body.  The adapter must send the bound case and principal, must add `Authorization` only when `--api-bearer-token` is configured, and must inject opportunity ids only where AAR requires them.  The adapter must not trust caller-supplied `case_id`, `role_id`, `member_id`, or `opportunity_id` inside tool arguments.
 
-Every service test should inspect final artifacts when the case reaches a terminal state.  The service registry, child stdout summary, `run.json`, `events.ndjson`, and MCP logs should agree on whether the case completed, failed, or continued after council-member failure.  The test should use AAR artifacts as the source of case truth and MCP logs as transport diagnostics.
+Every case test should inspect final artifacts when the case reaches a terminal state.  The child stdout summary, `run.json`, `events.ndjson`, and MCP logs should agree on whether the case completed, failed, or continued after council-member failure.  The test should use AAR artifacts as the source of case truth and MCP logs as transport diagnostics.
 
 ## Minimum Passing Set
 
 The first passing set should include MCP-1 through MCP-8.  That set covers session binding, security gates, session lifetime, tool authority, wait normalization, opportunity injection, error propagation, and process startup.  It does not require live agents or model calls.
 
-The next passing set should add MCP-9 through MCP-13.  Those tests cover transport logs, real service routing, lawyer assignments, observer assignments, council assignments, and terminal states.  They should still use test clients that speak MCP directly; OpenClaw and Pi example runs belong after these tests pass because they diagnose agent behavior as well as adapter behavior.
+The next passing set should add MCP-9 through MCP-13.  Those tests cover transport logs, real case routing, lawyer assignments, observer assignments, council assignments, and terminal states.  They should still use test clients that speak MCP directly; OpenClaw and Pi example runs belong after these tests pass because they diagnose agent behavior as well as adapter behavior.

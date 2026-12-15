@@ -6,7 +6,7 @@ The paths, AMI id, and PCR values describe the recorded June and July 2026 deplo
 
 Attested ADC runs use the generic exec AMI launcher from the `attest` repository and add ADC-specific Docker, S3, secret, and verification requirements.  Start with [Dev Host Requirements](../../docs/attest-host.md), which defines the generic `dev` host, Nix, EC2, IAM, and launched-instance assumptions for `attest`.  This document adds the requirements for building the ADC attested workload image, staging complaint-packet inputs, collecting S3 artifacts, and verifying an ADC attestation.
 
-The current attested ADC path supports the complaint path only.  The caller gives the same `complaint_path` that local ADC accepts, and the local driver packages the complaint plus linked files into `case.tar.gz` and `case-packet.json`.  Scenario input and local ADC runtime overrides are rejected by the attested clerk path until they have explicit attestation support.
+The current attested ADC path supports the complaint path only.  The caller gives the same `complaint_path` that local ADC accepts, and the local driver packages the complaint plus linked files into `case.tar.gz` and `case-packet.json`.  The attested path accepts no scenario input or local ADC runtime overrides until they have explicit attestation support.
 
 ## Host Layout
 
@@ -46,7 +46,7 @@ The verified bucket is `s3://agentcourt-data` in `us-east-2`, with ADC attestati
 | --- | --- | --- | --- |
 | `s3://agentcourt-data/arbattest/images/` | `dev` Docker build step | Exec AMI | `adc-glue-poc.tar`, the Docker archive loaded by `run-adc.sh`. |
 | `s3://agentcourt-data/arbattest/adc-inputs/<run>/` | Secret staging and local driver | Exec workload container | `auth.json`, `keys.sh`, `case.tar.gz`, and `case-packet.json`. |
-| `s3://agentcourt-data/arbattest/adc-runs/<run-id>/` | Exec workload container | Driver, service monitoring, and verification | `events.ndjson` during execution, plus terminal artifacts on success. |
+| `s3://agentcourt-data/arbattest/adc-runs/<run-id>/` | Exec workload container | Driver monitoring and verification | `events.ndjson` during execution, plus terminal artifacts on success. |
 | `s3://agentcourt-data/arbattest/container-poc/` | Container proof runs | Operator verification | Small proof outputs for attestation-only container runs. |
 
 The successful terminal artifact set is `run.log`, `manifest.json`, `manifest.sha384`, `attestation.b64`, and `adc-output.tar.gz`.  The live `events.ndjson` object supports monitoring and may exist before the terminal set.  Current ADC failure paths upload `run.log`, `adc-partial.tar.gz`, and any available live events, then return failure without verified completion.
@@ -98,7 +98,7 @@ The current lower-level command verifies the exec AMI with PCR4 and PCR7.  PCR12
 | PCR7 | `98441C7F7625D10058C47683AEC486CE311C633235EB555593A7EE791121E3578AE72D04ECEF661F272D59058B77AF35` |
 | PCR12 | `000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000` |
 
-Successful ADC verification checks `manifest.sha384`, the archive SHA-384, `run.log` SHA-384, the attestation signature and certificate chain, Nitro TPM user data, and the expected PCR values.  The service also requires an extracted `adc-output/run.json` before it marks an attested case `completed`.  Partial runs should be investigated through `run.log`, `progress.log`, `launcher.log`, and `adc-partial.tar.gz`.
+Successful ADC verification checks `manifest.sha384`, the archive SHA-384, `run.log` SHA-384, the attestation signature and certificate chain, Nitro TPM user data, and the expected PCR values.  Partial runs should be investigated through `run.log`, `progress.log`, `launcher.log`, and `adc-partial.tar.gz`.
 
 ## Operational Checks
 
@@ -139,4 +139,4 @@ rm -f /tmp/arbattest-s3-probe.txt
 
 ## References
 
-The generic host and AMI requirements live in [Dev Host Requirements](../../docs/attest-host.md).  The ADC image build, local driver run, Clerk service run, verification checks, and troubleshooting table live in [ADC Docker Image Runbook](../Dockerfile.md).  The one-complaint helper is `adc/tools/run-one-attested-adc.sh`; it stages `auth.json` and `keys.sh` before invoking the lower-level `adc/tools/run-adc-attested.py` driver and `adc/tools/run-adc.sh` exec workload script.
+The generic host and AMI requirements live in [Dev Host Requirements](../../docs/attest-host.md).  The ADC image build, local driver run, verification checks, and troubleshooting table live in [ADC Docker Image Runbook](../Dockerfile.md).  The one-complaint helper is `adc/tools/run-one-attested-adc.sh`; it stages `auth.json` and `keys.sh` before invoking the lower-level `adc/tools/run-adc-attested.py` driver and `adc/tools/run-adc.sh` exec workload script.

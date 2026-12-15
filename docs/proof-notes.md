@@ -27,7 +27,7 @@ The engine proof sources contain no `sorry`, `axiom`, or `unsafe` declarations. 
 
 A replay certificate packages the initialization, accepted actions or transitions, and claimed final state.  Runtime verifiers replay those transitions and compare final-state hashes.  A passing check establishes consistency with the engine rules.  Attested execution or independent participant records establish the record's provenance.
 
-All three adjudication procedures carry the certificate path: runtime certificates, an explicit verifier command, service artifact exposure, and Lean replay facts.  ARB is the reference implementation because its proof package is the deepest.  Services list and fetch certificate artifacts; they do not run replay verification during case creation, listing, polling, or artifact reads.
+All three adjudication procedures carry the certificate path: runtime certificates, an explicit verifier command, and Lean replay facts.  ARB is the reference implementation because its proof package is the deepest.
 
 | System | Runtime boundary | Proof boundary |
 | --- | --- | --- |

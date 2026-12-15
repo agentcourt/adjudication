@@ -1,30 +1,16 @@
 # Web Runbook
 
-Run these commands from the repository root.  `adjudication-web` is the service console, `adjudication-report` reads run directories, and `adjudication-manage` manages AAR cases.  Case records persist in the services or run directories.  A restart interrupts requests in progress.
-
-## Service Console
-
-The console talks to the ADC, ARB, and AARD service APIs over HTTP and renders case lists, case detail, artifacts, evidence, events, and attestation records.  It also submits case-creation JSON and management actions to the services, so it needs network reach to each configured base URL.
-
-```sh
-go run ./web/cmd/adjudication-web \
-  --listen 127.0.0.1:19990 \
-  --adc-url http://127.0.0.1:19870 \
-  --arb-url http://127.0.0.1:19770 \
-  --arbd-url http://127.0.0.1:19790
-```
-
-Use `--adc-token`, `--arb-token`, and `--arbd-token` when the services require bearer tokens, and `--bearer-token` to protect the console.  The same settings come from `ADC_SERVICE_URL`, `ADC_SERVICE_TOKEN`, `ARB_SERVICE_URL`, `ARB_SERVICE_TOKEN`, `ARBD_SERVICE_URL`, `ARBD_SERVICE_TOKEN`, `ADJUDICATION_WEB_LISTEN`, and `ADJUDICATION_WEB_BEARER_TOKEN`.  Case state and artifact bytes stay behind the service APIs: the console reads no output directories.
+Run these commands from the repository root.  `adjudication-report` reads run directories, where case records persist.  A restart interrupts requests in progress.
 
 ## Run Report
 
 The report scans root directories for run output directories and serves a read-only view of everything it finds.  It reads only the filesystem, serves only GET routes, and has no authentication, so bind it to `127.0.0.1` unless the host network is trusted.
 
 ```sh
-mkdir -p arb/out/service
+mkdir -p arb/out
 go run ./web/cmd/adjudication-report \
   --listen 127.0.0.1:19980 \
-  --root "svc=$(pwd)/arb/out/service"
+  --root "arb=$(pwd)/arb/out"
 ```
 
 Stop with SIGINT or SIGTERM.  The report holds no state and writes nothing, and a restart interrupts active file reads.
@@ -37,7 +23,7 @@ Stop with SIGINT or SIGTERM.  The report holds no state and writes nothing, and 
 | `--root [name=]path` | A tree to scan, repeatable.  Without `name=`, the name is the path base name. |
 | `--config path` | JSON config file. |
 
-The config file holds the same settings: `{"listen": "127.0.0.1:19980", "roots": [{"name": "svc", "path": "/absolute/path/to/arb/out/service"}]}`.  Command-line roots append after config-file roots, and a `--listen` flag overrides the file.  Root names appear in URLs and must match `[A-Za-z0-9._-]+`.  A repeated name gets a numeric suffix, and a repeated path fails at startup.  Each root must exist as a readable directory when the server starts.
+The config file holds the same settings: `{"listen": "127.0.0.1:19980", "roots": [{"name": "arb", "path": "/absolute/path/to/arb/out"}]}`.  Command-line roots append after config-file roots, and a `--listen` flag overrides the file.  Root names appear in URLs and must match `[A-Za-z0-9._-]+`.  A repeated name gets a numeric suffix, and a repeated path fails at startup.  Each root must exist as a readable directory when the server starts.
 
 ### Scanning
 
@@ -65,27 +51,3 @@ View pages refuse files above 8 MB and link to the raw route, which always serve
 ### Troubleshooting
 
 A missing run means its directory holds none of the marker files, sits under a hidden or `pi-C<n>` directory, or lies deeper than sixteen levels; the scan problems table reports the unreadable and depth-limited cases.  A 404 on a file that exists on disk means the path resolves outside the configured root, which happens when a symbolic link points out of the tree; the report refuses those.  Check a suspect markdown rendering against the `text` and `raw` views of the same file, which show the source.
-
-## ARB Management
-
-The management UI starts, monitors, and stops ARB cases through one `aar service`.  Clerk cases are full `aar run` children, attested cases are clerk cases with `execution.mode` `attested`, and direct cases are `aar case` children whose roles are driven over HTTP.  The UI holds no case state: every page reads the service, and every action posts to it.  It triggers runs and has no authentication of its own, so bind it to `127.0.0.1` unless the host network is trusted.  POST routes reject cross-origin browser senders by their `Sec-Fetch-Site` and `Origin` headers, so a hostile page in an operator's browser cannot submit actions; requests without those headers, such as curl, pass.
-
-```sh
-go run ./web/cmd/adjudication-manage \
-  --listen 127.0.0.1:19970 \
-  --arb-url http://127.0.0.1:19770 \
-  --report-url http://127.0.0.1:19980 \
-  --report-root "svc=$(pwd)/arb/out/service"
-```
-
-| Flag | Meaning |
-|------|---------|
-| `--listen` | Listen address, default `127.0.0.1:19970`. |
-| `--arb-url` | `aar service` base URL, default `http://127.0.0.1:19770`. |
-| `--arb-token` | Service bearer token. |
-| `--report-url` | Report server base URL for read links. |
-| `--report-root name=path` | Absolute path prefix mapped to a report root name, repeatable.  Use the same names and paths as the report server's `--root` flags. |
-
-The overview shows both collections with status counts and recent rows.  The clerk and direct lists filter by status.  A case page shows the service record, the result for terminal cases, attestation events for attested cases, and a `kill` or `cancel` button while the case runs; each page links to the report run page when a `--report-root` prefix contains the case's `out_dir`.  The start form offers clerk, attested, and direct kinds with the create fields grouped by area; blank fields are omitted from the payload.  The attested form sends only case selectors plus the attestation object, because the service rejects runtime overrides in attested mode, and missing attested configuration appears as the service's own error on the form.  The raw page posts a JSON payload unchanged to either create endpoint for requests the form cannot express.
-
-The [ARB manual](../arb/manual.md) documents the Clerk API, the direct case API, attested execution, and the service flags, including the attested defaults the service needs before attested creates succeed.

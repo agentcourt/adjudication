@@ -4,7 +4,7 @@
 
 Agent District Court, or ADC, runs a civil case through a Lean rule engine and a Go runtime.  A complaint becomes a single-claim case packet, the case proceeds through pleadings, motions, discovery, trial, verdict, and judgment, and the runtime records the resulting case state.  The current external-agent path uses a case-owned HTTP Role API and an MCP adapter, while judge and clerk work remain internal direct-model work.
 
-ADC has four main operating paths.  `adc case` starts from a complaint, prepares a normalized case, and runs the case with direct or external live roles.  `adc scenario` runs an existing scenario JSON without preparing a complaint.  `adc run` is the local full-run command that starts the case API, starts MCP, starts Pi or OpenClaw lawyers, and starts Pi jurors for active juror opportunities.  `adc service` is a long-running HTTP service that creates and manages child case processes, defaulting to full `adc run` cases.
+ADC has three main operating paths.  `adc case` starts from a complaint, prepares a normalized case, and runs the case with direct or external live roles.  `adc scenario` runs an existing scenario JSON without preparing a complaint.  `adc run` is the local full-run command that starts the case API, starts MCP, starts Pi or OpenClaw lawyers, and starts Pi jurors for active juror opportunities.
 
 All commands in this document assume the working directory is `adc/` unless a command says otherwise.  Build outputs go under `.bin/`, generated case output usually goes under `out/`, and the Lean engine binary is `.bin/adcengine`.
 
@@ -22,13 +22,11 @@ MCP is an adapter over the Role API.  An MCP session binds to one case id and on
 
 `adc run` can run Pi jurors through the same MCP and HTTP path.  When a juror receives an active opportunity, ADC creates a fresh Pi home for that juror and opportunity, writes `.pi/agent/mcp-adapter.json` with the juror MCP session URL, and writes `.pi/agent/settings.json` plus `.pi/agent/models.json` from the selected JSONL pool record.  The Pi process handles that one opportunity and stops after a successful submission.  At deliberation, the fresh juror prompt includes the trial transcript from openings through closings, the jury instructions, and directions to inspect admitted exhibits and visible case files through MCP.
 
-`adc service` exposes the same full-run behavior through `/clerk/v1/cases`.  A create request with omitted `mode` or `mode: "run"` starts `adc run`, so the child case gets the case API, MCP adapter, local lawyers, and Pi jurors.  `mode: "direct"` starts `adc case` or `adc scenario`, which is useful when the caller wants only the Role API and will manage external agents separately.
-
 ## Operator Guidance
 
-Select the command by the boundary under test.  Use `adc case` or `adc scenario` for the legal state machine, Role API, and direct model behavior.  Use `adc run` for local agent execution, including Pi and OpenClaw lawyers, Pi jurors, MCP, container credentials, and process supervision.  Use `adc service` for HTTP creation, status, artifacts, evidence, kill, and attestation routes.
+Select the command by the boundary under test.  Use `adc case` or `adc scenario` for the legal state machine, Role API, and direct model behavior.  Use `adc run` for local agent execution, including Pi and OpenClaw lawyers, Pi jurors, MCP, container credentials, and process supervision.
 
-Treat each output directory as the record for one case.  Preserve `run.json`, `state.json`, `certificate.json`, `events.ndjson`, `run.db`, transcripts, digests, work notes, and service records together.  Use `events.ndjson` for lifecycle reconstruction, `run.json` for the machine-readable result, `state.json` for the terminal Lean state, `certificate.json` for replay checking, `digest.md` for a short written account, and `work-notes.ndjson` when evaluating agent planning and evidence strategy.
+Treat each output directory as the record for one case.  Preserve `run.json`, `state.json`, `certificate.json`, `events.ndjson`, `run.db`, transcripts, digests, and work notes together.  Use `events.ndjson` for lifecycle reconstruction, `run.json` for the machine-readable result, `state.json` for the terminal Lean state, `certificate.json` for replay checking, `digest.md` for a short written account, and `work-notes.ndjson` when evaluating agent planning and evidence strategy.
 
 ## Choosing A Command
 
@@ -40,8 +38,7 @@ Treat each output directory as the record for one case.  Preserve `run.json`, `s
 | Run an existing scenario JSON without starting OpenClaw or Pi agents. | `adc scenario --scenario FILE` |
 | Run a local full case with local lawyers and Pi jurors. | `adc run --complaint FILE` or `adc run --scenario FILE` |
 | Run a local case where one lawyer is an independently running OpenClaw. | `adc run --auto-lawyers defendant` for a remote plaintiff, or `adc run --auto-lawyers plaintiff` for a remote defendant. |
-| Run a standalone MCP adapter for an existing case API or service role proxy. | `adc mcp --caseapi-base URL` |
-| Create and manage child cases over HTTP. | `adc service` |
+| Run a standalone MCP adapter for an existing case API. | `adc mcp --caseapi-base URL` |
 | Validate an existing scenario JSON. | `adc validate --scenario FILE` |
 | Replay-check a completed packet against its final state. | `adc verify-certificate --dir DIR` |
 | Build a juror pool. | [Model Pool](../model-pool/README.md) |
@@ -57,7 +54,6 @@ Treat each output directory as the record for one case.  Preserve `run.json`, `s
 | `runtime/runner/` | Case runner, Lean opportunity loop, Role API, case-file actions, turn execution, reports to storage. |
 | `runtime/mcp/` | MCP server that forwards tool calls to `/roleapi/v1`. |
 | `runtime/localrun/` | `adc run`: starts the case, MCP, local lawyers, and Pi jurors. |
-| `runtime/service/` | Long-running HTTP service for creating, listing, killing, and inspecting child cases. |
 | `runtime/casegen/` | Complaint intake, strategy planning, and scenario generation. |
 | `runtime/courts/` | Court profile resolution and validation. |
 | `runtime/spec/` | Scenario JSON types and loader. |
@@ -145,9 +141,7 @@ A scenario JSON describes the case without running complaint setup.  It contains
 
 Jury configuration lives in scenario policy and is applied by the clerk through `set_jury_configuration` when a jury case reaches trial setup.  The policy keys are `jury_juror_count`, `jury_unanimous_required`, and `jury_minimum_concurring`.  Direct commands expose those values as `--juror-count`, `--unanimous-required true|false`, and `--minimum-concurring`; `adc case`, `adc scenario`, and `adc run` all accept those flags.
 
-For complaint-based runs, ADC writes the selected jury policy into `generated-scenario.json` before the live case starts.  For scenario-based runs, the same flags override the scenario policy at startup without editing the scenario file.  The engine validates the final clerk action, requiring 6 through 12 jurors and a minimum-concurring value between 6 and the configured jury size.
-
-The Clerk service accepts the same values as create-request JSON fields: `juror_count`, `unanimous_required`, and `minimum_concurring`.  These fields apply to omitted `mode`, `mode: "run"`, and `mode: "direct"` child cases.  If the fields are omitted, ADC uses the scenario policy or the court defaults: six jurors, unanimity required, and minimum concurring six.
+For complaint-based runs, ADC writes the selected jury policy into `generated-scenario.json` before the live case starts.  For scenario-based runs, the same flags override the scenario policy at startup without editing the scenario file.  The engine validates the final clerk action, requiring 6 through 12 jurors and a minimum-concurring value between 6 and the configured jury size.  If the flags are omitted, ADC uses the scenario policy or the court defaults: six jurors, unanimity required, and minimum concurring six.
 
 ## `adc case`
 
@@ -336,7 +330,7 @@ Failure behavior differs by role.  Lawyer failure fails the case because the par
 
 ## MCP Adapter
 
-`adc mcp` runs a Streamable HTTP MCP server over the Role API.  Start it with the case API base URL or service proxy URL.  The server accepts MCP requests at `/mcp`, has a health endpoint at `/health`, and creates one MCP session per `case_id`, `role_id`, and optional `principal_id`.
+`adc mcp` runs a Streamable HTTP MCP server over the Role API.  Start it with the case API base URL.  The server accepts MCP requests at `/mcp`, has a health endpoint at `/health`, and creates one MCP session per `case_id`, `role_id`, and optional `principal_id`.
 
 ```bash
 .bin/adc mcp \
@@ -396,7 +390,7 @@ ADC includes utility commands that produce or inspect inputs and outputs without
 | `adc juror` | Ask one pool member a question outside a case. |
 | `adc eval` | Run a judge behavior eval suite against fixtures. |
 
-`adc case-packet` packages the complaint and linked local files into the deterministic packet format used by the attested ADC driver.  The packet contains the complaint and linked files with relative paths preserved, while the manifest records hashes for later verification.  Run this command when an attested complaint run fails before launch because a linked file is outside the complaint directory or cannot be resolved.
+`adc case-packet` packages the complaint and linked local files into the deterministic packet format used by the attested ADC driver.  The packet contains the complaint and linked files with relative paths preserved, while the manifest records hashes for later verification.  Run this command when an attested complaint run fails before launch because a linked file is outside the complaint directory or cannot be resolved.  [ADC Docker Image Runbook](Dockerfile.md) and [Attested ADC Dev Host Requirements](docs/attested-dev-host.md) document the attested driver, image build, S3 layout, and verification procedure.
 
 `adc pacer` reads `run.db` and returns structured document JSON, either for the latest case in the database or for the requested case and document id.  `adc llm` is a narrow model-client check that can use a literal prompt, a prompt file, a persona record, and a timeout.
 
@@ -413,118 +407,6 @@ The command exists to make juror interrogation cheap enough to iterate on.  A fu
 Every suite takes the same shape of options.  `--fixtures` defaults to that suite's committed fixture file under `evals/adc/judge/rules/`, and `--out-dir` defaults to a path under ignored `evals/out/adc/judge/`.  `--opportunity-prompt-file` and `--opportunity-prompt-name` substitute an eval-local prompt candidate for the production prompt, which is how a candidate is compared without changing ADC execution.  `--dry-run` answers from the expected rulings instead of calling a model, `--rescore-results` re-scores an existing results file without model calls, and `--limit` caps the number of fixtures.
 
 Fixture sets, prompt candidates, plans, and analysis live under [Judge Evals](../evals/adc/judge/README.md).  The runners are in `adc/runtime/eval` with CLI defaults in `adc/runtime/cli/eval.go`.
-
-## Service API
-
-`adc service` runs a long-lived HTTP service.  It creates, lists, kills, and inspects child cases, stores one `service-case.json` record in each output directory, and proxies `/roleapi/v1` calls to active child case APIs.  A create request with omitted `mode` or `mode: "run"` starts `adc run`, which starts the case API, MCP, local lawyers, and Pi jurors.  A create request with `mode: "direct"` starts `adc case` or `adc scenario` without local OpenClaw or Pi agent startup.
-
-Start the service:
-
-```bash
-.bin/adc service \
-  --listen 127.0.0.1:19870 \
-  --output-root out/adc-service \
-  --adc-bin .bin/adc \
-  --engine .bin/adcengine
-```
-
-Endpoints:
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/clerk/v1/cases` | Create a child case. |
-| `GET` | `/clerk/v1/cases` | List known cases, optionally filtered by `status`. |
-| `GET` | `/clerk/v1/cases/{case_id}` | Inspect one case record. |
-| `POST` | `/clerk/v1/cases/{case_id}/kill` | Stop a child process. |
-| `GET` | `/clerk/v1/cases/{case_id}/result` | Return final result, failed status, or pending status. |
-| `GET` | `/clerk/v1/cases/{case_id}/artifacts` | List primary artifacts. |
-| `GET` | `/clerk/v1/cases/{case_id}/artifacts/{name}` | Fetch one listed artifact from the case output directory. |
-| `GET` | `/clerk/v1/cases/{case_id}/evidence/{evidence_id}` | Fetch submitted evidence by evidence id when the manifest maps it to a file. |
-| `GET` | `/clerk/v1/cases/{case_id}/attestation/events` | Fetch live or downloaded NDJSON events for an attested child case. |
-| any | `/roleapi/v1/{path}` | Proxy Role API calls based on `case_id`. |
-
-The `/api/v1/cases` paths use the same implementation as `/clerk/v1/cases`.  They exist as service API aliases.  A bearer token can protect all service routes when `--bearer-token` is set.
-
-Artifact routes serve only the exact artifact names returned by the artifact list endpoint, such as `run.json`, `state.json`, `certificate.json`, `digest.md`, `transcript.md`, `work-notes.ndjson`, `events.ndjson`, `evidence-manifest.json`, `service-logs/adc.stdout`, and `service-logs/adc.stderr`.  They do not serve arbitrary output files, process logs outside the listed set, generated remote-lawyer instruction files, or staged Codex auth directories.  An unlisted artifact name returns `unknown_artifact`; a listed artifact whose file is absent returns `artifact_missing`.  The evidence route reads `evidence-manifest.json` and serves submitted evidence by evidence id when the manifest maps that id to a readable file.  Local case processes write the manifest when the runner initializes and after case-file state changes, so active cases can serve evidence after the corresponding manifest update.  An active case that has not yet written the manifest returns HTTP `409` with error code `evidence_manifest_pending`; a terminal output packet without a manifest returns HTTP `404` with error code `manifest_missing`.
-
-The create request is structured JSON.  Common fields include `case_id`, `run_id`, exactly one of `complaint_path` or `scenario_path`, `out_dir`, `model`, `juror_personas`, `engine_path`, `timeout_seconds`, `invalid_attempt_limit`, and `max_response_bytes`.  Jury configuration fields are `juror_count`, `unanimous_required`, and `minimum_concurring`; the service passes them to the child case process for local-agent and direct runs.  If `out_dir` is supplied, it must be an immediate child of the service `--output-root`; when it is omitted, the service uses `OUTPUT_ROOT/CASE_ID`.  Complaint-based runs also accept setup fields such as `court`, `non_juror_model`, `plaintiff_model`, `defendant_model`, `judge_model`, `clerk_model`, `planner_model`, `report_model`, `trial_mode`, and `skip_voir_dire`.
-
-For `mode: "run"`, the create request also accepts the local-agent fields used by `adc run`: `mcp_listen`, `mcp_public_base_url`, `mcp_bearer_token`, `lawyer_instructions`, `remote_lawyer_skill`, `juror_instructions`, `auto_lawyers`, `plaintiff_lawyer_agent`, `defendant_lawyer_agent`, `lawyer_auth`, `lawyer_search`, `codex_auth_path`, `lawyer_model`, `lawyer_thinking`, `docker_command`, `podman_command`, `openclaw_image`, `openclaw_timeout_seconds`, `openclaw_lawyer_start_delay_seconds`, `pi_image`, `pi_mcp_adapter`, `juror_output_limit_bytes`, `docker_mcp_host`, and `podman_mcp_host`.  `roleapi_timeout_seconds` can set both lawyer and juror opportunity timeouts unless `lawyer_timeout_seconds` or `juror_timeout_seconds` is provided.
-
-For `mode: "direct"`, the create request accepts `external_roles` to expose selected roles through the Role API while leaving agent startup to the caller.  Direct mode uses `roleapi_timeout_seconds` for external opportunities.  It does not start MCP, OpenClaw, or Pi processes.
-
-Attested ADC runs use the same `POST /clerk/v1/cases` shape for case input: the request supplies `complaint_path`, optional `case_id`, optional `run_id`, and optional `out_dir`.  The request adds `execution.mode: "attested"` and an `execution.attestation` object, while the service supplies any defaults configured through `adc service --attested-*` flags.  The first attested ADC path supports complaint input only and rejects `scenario_path` and local runtime override fields until those fields have explicit attestation support.
-
-The attested driver packages the complaint and linked local files into a deterministic case packet before it starts the exec AMI.  The exec container downloads `auth.json`, `keys.sh`, `case.tar.gz`, and `case-packet.json` from `INPUT_PREFIX`, verifies the packet hashes, runs `adc run --complaint` inside the attested workload image, uploads live `events.ndjson`, and writes terminal artifacts to `OUTPUT_PREFIX`.  The exec entrypoint passes `--openclaw-network host` for OpenClaw lawyer containers, matching the verified ARB and AARD exec topology.  Attested lawyers use the `adc run` default agent, Pi.  The service marks an attested case `completed` only after the driver verifies the attestation and extracts a readable `adc-output/run.json`.
-
-Start the service with attested defaults when callers should not repeat the driver path, S3 roots, AMI id, and PCR values in every request.  The service flags correspond to the lower-level `tools/run-adc-attested.py` options, and request-level attestation fields can override them when needed.  [ADC Docker Image Runbook](Dockerfile.md) and [Attested ADC Dev Host Requirements](docs/attested-dev-host.md) document the image build, S3 layout, Clerk service sequence, verification procedure, and troubleshooting table.
-
-```bash
-.bin/adc service \
-  --listen 127.0.0.1:19870 \
-  --output-root out/adc-service \
-  --adc-bin .bin/adc \
-  --engine .bin/adcengine \
-  --attested-driver "$(pwd)/tools/run-adc-attested.py" \
-  --attested-uv uv \
-  --attested-input-prefix s3://agentcourt-data/arbattest/adc-inputs/adc-REPLACE_WITH_STAMP \
-  --attested-output-root s3://agentcourt-data/arbattest/adc-runs \
-  --attested-exec-ami ami-011f957fe91cf7b81 \
-  --attested-expected-pcr4 83AC49DFAA5D76939970E1568472FF463FBE90C4038D000D31F6C0520F583D1DD51CE0C103CEB26E4B773AAD99A4B3B4 \
-  --attested-expected-pcr7 98441C7F7625D10058C47683AEC486CE311C633235EB555593A7EE791121E3578AE72D04ECEF661F272D59058B77AF35
-```
-
-Create an attested complaint-based child case with verification required.  The artifact and result endpoints read from the extracted `adc-output/` directory after completion.  The attestation events endpoint reads the live S3 event object while the driver is still running when no local event file exists.
-
-```bash
-curl -sS -X POST http://127.0.0.1:19870/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data '{
-    "mode": "run",
-    "case_id": "adc-attested-ex1",
-    "complaint_path": "examples/ex1/complaint.md",
-    "out_dir": "out/adc-service/adc-attested-ex1",
-    "execution": {
-      "mode": "attested",
-      "attestation": {
-        "verify": true
-      }
-    }
-  }'
-```
-
-`POST /clerk/v1/cases/{case_id}/kill` applies only while the service has an attached active child process for that case.  Completed, failed, killed, or detached cases return a conflict response and keep their existing status.  The endpoint records the case as `killing` first, stops the child process, and lets the child watcher record the final `killed` status.
-
-Create a complaint-based local-agent child case:
-
-```bash
-curl -sS -X POST http://127.0.0.1:19870/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data '{
-    "case_id": "adc-service-ex1",
-    "complaint_path": "examples/ex1/complaint.md",
-    "out_dir": "out/adc-service/adc-service-ex1",
-    "juror_count": 6,
-    "unanimous_required": true,
-    "minimum_concurring": 6,
-    "lawyer_auth": "codex",
-    "codex_auth_path": "PATH/TO/auth.json",
-    "juror_personas": "../common/data/personas/pool.jsonl"
-  }'
-```
-
-Create a direct scenario-based child case:
-
-```bash
-curl -sS -X POST http://127.0.0.1:19870/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data '{
-    "mode": "direct",
-    "case_id": "adc-service-scenario",
-    "scenario_path": "out/ex1-local/generated-scenario.json",
-    "out_dir": "out/adc-service/adc-service-scenario"
-  }'
-```
 
 ## Output Artifacts
 
@@ -549,8 +431,6 @@ Case output depends on the command, but the main files are stable.  Complaint-dr
 | `work-notes.ndjson` | Private role work notes sent through `send_work_notes`. |
 | `local-run.json` | `adc run` summary for local agent settings and run counts. |
 | `logs/` | `adc run` logs for MCP, OpenClaw, and Pi processes.  `logs/openclaw-ROLE-trajectory/` holds each OpenClaw lawyer's session transcript from `openclaw sessions export-trajectory`: `attempt-1` when the agent exits, and `stop` when the runner stops a running container. |
-| `service-case.json` | Service record for service-created cases. |
-| `service-logs/` | Child stdout and stderr logs for service-created cases. |
 
 Use `run.json` for machine inspection and `state.json` when a tool needs the terminal state without the result envelope.  Use `certificate.json` with `adc verify-certificate` when checking that the accepted engine transitions replay to the packet's final state.  Use `digest.md` for a concise written account, `events.ndjson` to trace actions and agent events, and `work-notes.ndjson` when evaluating external-agent planning and work logs.
 
@@ -635,7 +515,3 @@ curl -sS 'http://127.0.0.1:9001/roleapi/v1/status?case_id=adc-CASE&role_id=obser
 If a Pi juror fails at startup, inspect `logs/pi-JUROR.stderr`, `logs/pi-JUROR.stdout`, and that juror's generated `.pi/agent/models.json`.  The selected request spec must be OpenRouter-based and must use parameters Pi can enforce through the current config file.  If the process exceeds the output byte cap, `adc run` reports that failure through the Role API and the case owner applies the juror failure rule.  A failed deliberating juror should produce a timeout or failure event, and the remaining eligible jurors can still return a verdict when they reach the effective threshold.
 
 A local `adc run` gives each OpenClaw Docker container and each Pi Podman container a name that starts with `adc-` and the case id.  A juror container name also holds the principal id and the turn-unique opportunity id.  When the case ends, `adc run` removes each named container with `container rm -f`, even when the container's local `docker run` or `podman run` client has already exited, and then deletes staged credentials.  After the run, `docker ps` and `podman ps` should list no container from it.  A container that remains after `run.json` reaches a terminal status is a runner cleanup defect, not part of the case record.
-
-If service-created cases remain in `starting`, check the service child logs and the case API health check.  The service polls `/health` for the configured startup timeout, then marks startup failure if the child case API never becomes healthy.  For local-agent cases, confirm that the create request used omitted `mode` or `mode: "run"` and supplied the OpenClaw and Pi settings needed by `adc run`.
-
-For attested service-created cases, start diagnosis from the runbook's attestation troubleshooting table.  The service record shows the resolved input prefix, output prefix, exec AMI, and verification state.  The driver logs under the service case directory show staging, EC2 launch, S3 polling, artifact download, extraction, and verification failures.

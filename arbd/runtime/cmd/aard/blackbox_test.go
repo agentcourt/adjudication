@@ -76,54 +76,6 @@ func TestBlackBoxLawyerAttemptFailureDirectCase(t *testing.T) {
 	assertEventTypes(t, filepath.Join(outDir, "events.ndjson"), "opportunity_failed")
 }
 
-func TestBlackBoxLawyerAttemptFailureThroughService(t *testing.T) {
-	fx := newBlackBoxFixture(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	svc := fx.startService(ctx, t)
-	defer svc.kill()
-
-	caseID := "bb-lawyer-service"
-	outDir := svc.outputDir("service-lawyer-case")
-	createCase(ctx, t, svc.baseURL, map[string]any{
-		"case_id":                 caseID,
-		"run_id":                  "run-" + caseID,
-		"complaint_path":          fx.complaintPath,
-		"out_dir":                 outDir,
-		"policy_path":             fx.policyPath,
-		"council_pool_path":       fx.councilPoolPath,
-		"common_root":             fx.commonRoot,
-		"engine_path":             fx.enginePath,
-		"invalid_attempt_limit":   1,
-		"lawyer_timeout_seconds":  30,
-		"council_timeout_seconds": 10,
-	})
-
-	ready := waitLawyerReady(ctx, t, svc.baseURL+"/lawyerapi/v1", caseID, "plaintiff")
-	postLawyerTool(ctx, t, svc.baseURL+"/lawyerapi/v1", map[string]any{
-		"case_id":        caseID,
-		"role_id":        "plaintiff",
-		"opportunity_id": stringAt(ready, "turn", "opportunity_id"),
-		"tool":           "submit_decision",
-		"arguments": map[string]any{
-			"kind":      "tool",
-			"tool_name": "record_opening_statement",
-			"payload":   map[string]any{},
-		},
-	}, false)
-
-	result := pollResultStatus(ctx, t, svc.baseURL, caseID, "failed")
-	assertFailure(t, mapAny(result["failure"]), "plaintiff", "attempts_exhausted")
-	record := pollCaseRecordStatus(ctx, t, svc.baseURL, caseID, "failed")
-	assertServiceRecord(t, record, "failed", "failed")
-
-	completedRead := getJSON(ctx, t, svc.baseURL+"/lawyerapi/v1/result?case_id="+url.QueryEscape(caseID)+"&role_id=observer")
-	assertString(t, completedRead, "status", "failed")
-	assertFailure(t, mapAny(completedRead["failure"]), "plaintiff", "attempts_exhausted")
-	assertEventTypes(t, filepath.Join(outDir, "events.ndjson"), "opportunity_failed")
-}
-
 func TestBlackBoxLawyerDeadlineFailureDirectCase(t *testing.T) {
 	fx := newBlackBoxFixture(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
@@ -166,69 +118,33 @@ func TestBlackBoxLawyerDeadlineFailureDirectCase(t *testing.T) {
 	assertEventTypes(t, filepath.Join(outDir, "events.ndjson"), "opportunity_failed")
 }
 
-func TestBlackBoxLawyerDeadlineFailureThroughService(t *testing.T) {
-	fx := newBlackBoxFixture(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	svc := fx.startService(ctx, t)
-	defer svc.kill()
-
-	caseID := "bb-lawyer-deadline-service"
-	outDir := svc.outputDir("service-lawyer-deadline-case")
-	createCase(ctx, t, svc.baseURL, map[string]any{
-		"case_id":                 caseID,
-		"run_id":                  "run-" + caseID,
-		"complaint_path":          fx.complaintPath,
-		"out_dir":                 outDir,
-		"policy_path":             fx.policyPath,
-		"council_pool_path":       fx.councilPoolPath,
-		"common_root":             fx.commonRoot,
-		"engine_path":             fx.enginePath,
-		"invalid_attempt_limit":   2,
-		"lawyer_timeout_seconds":  1,
-		"council_timeout_seconds": 10,
-	})
-
-	waitLawyerReady(ctx, t, svc.baseURL+"/lawyerapi/v1", caseID, "plaintiff")
-	result := pollResultStatus(ctx, t, svc.baseURL, caseID, "failed")
-	assertFailure(t, mapAny(result["failure"]), "plaintiff", "deadline_expired")
-	record := pollCaseRecordStatus(ctx, t, svc.baseURL, caseID, "failed")
-	assertServiceRecord(t, record, "failed", "failed")
-
-	completedRead := getJSON(ctx, t, svc.baseURL+"/lawyerapi/v1/result?case_id="+url.QueryEscape(caseID)+"&role_id=observer")
-	assertString(t, completedRead, "status", "failed")
-	assertFailure(t, mapAny(completedRead["failure"]), "plaintiff", "deadline_expired")
-	assertEventTypes(t, filepath.Join(outDir, "events.ndjson"), "opportunity_failed")
-}
-
-func TestBlackBoxCouncilMemberAttemptFailureThroughService(t *testing.T) {
+func TestBlackBoxCouncilMemberAttemptFailureDirectCase(t *testing.T) {
 	fx := newBlackBoxFixture(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
-	svc := fx.startService(ctx, t)
-	defer svc.kill()
+	caseID := "bb-council-direct"
+	outDir := filepath.Join(fx.dir, "case-out")
+	proc := fx.startAAR(ctx, "case",
+		"--case-id", caseID,
+		"--run-id", "run-"+caseID,
+		"--complaint", fx.complaintPath,
+		"--out-dir", outDir,
+		"--engine", fx.enginePath,
+		"--policy", fx.policyPath,
+		"--council-pool", fx.councilPoolPath,
+		"--common-root", fx.commonRoot,
+		"--caseapi-addr", "127.0.0.1:0",
+		"--council-backend", "councilapi",
+		"--invalid-attempt-limit", "1",
+		"--lawyer-timeout-seconds", "30",
+		"--timeout-seconds", "30",
+	)
+	defer proc.kill()
 
-	caseID := "bb-council-service"
-	outDir := svc.outputDir("service-council-case")
-	createCase(ctx, t, svc.baseURL, map[string]any{
-		"case_id":                 caseID,
-		"run_id":                  "run-" + caseID,
-		"complaint_path":          fx.complaintPath,
-		"out_dir":                 outDir,
-		"policy_path":             fx.policyPath,
-		"council_pool_path":       fx.councilPoolPath,
-		"common_root":             fx.commonRoot,
-		"engine_path":             fx.enginePath,
-		"council_backend":         "councilapi",
-		"invalid_attempt_limit":   1,
-		"lawyer_timeout_seconds":  30,
-		"council_timeout_seconds": 30,
-	})
-
-	lawyerBase := svc.baseURL + "/lawyerapi/v1"
-	councilBase := svc.baseURL + "/councilapi/v1"
+	caseBase := proc.waitForStderrPrefix(ctx, t, "caseapi listening on ")
+	lawyerBase := caseBase + "/lawyerapi/v1"
+	councilBase := caseBase + "/councilapi/v1"
 	completeLawyerPhases(ctx, t, lawyerBase, caseID)
 
 	c1 := waitCouncilReady(ctx, t, councilBase, caseID, "C1")
@@ -271,14 +187,15 @@ func TestBlackBoxCouncilMemberAttemptFailureThroughService(t *testing.T) {
 		},
 	}, true)
 
-	result := pollResultStatus(ctx, t, svc.baseURL, caseID, "done")
-	resultObj := mapAny(result["result"])
-	answers := mapAny(resultObj["answers"])
+	if err := proc.wait(); err != nil {
+		t.Fatalf("aard case exited with error: %v\nstderr:\n%s\nstdout:\n%s", err, proc.stderrString(), proc.stdoutString())
+	}
+	summary := lastJSONLine(t, proc.stdoutString())
+	assertString(t, summary, "status", "ok")
+	answers := mapAny(summary["answers"])
 	if intValue(answers["C2"]) != 72 || intValue(answers["C3"]) != 72 {
 		t.Fatalf("answers = %#v, want C2 and C3 answers", answers)
 	}
-	record := pollCaseRecordStatus(ctx, t, svc.baseURL, caseID, "completed")
-	assertServiceRecord(t, record, "completed", "ok")
 
 	run := readJSONFile(t, filepath.Join(outDir, "run.json"))
 	assertString(t, run, "status", "ok")
@@ -297,33 +214,33 @@ func TestBlackBoxCouncilMemberAttemptFailureThroughService(t *testing.T) {
 	assertEventTypes(t, filepath.Join(outDir, "events.ndjson"), "opportunity_failed", "council_member_removed", "council_answer")
 }
 
-func TestBlackBoxCouncilMemberDeadlineFailureThroughService(t *testing.T) {
+func TestBlackBoxCouncilMemberDeadlineFailureDirectCase(t *testing.T) {
 	fx := newBlackBoxFixture(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
-	svc := fx.startService(ctx, t)
-	defer svc.kill()
+	caseID := "bb-council-deadline-direct"
+	outDir := filepath.Join(fx.dir, "case-out")
+	proc := fx.startAAR(ctx, "case",
+		"--case-id", caseID,
+		"--run-id", "run-"+caseID,
+		"--complaint", fx.complaintPath,
+		"--out-dir", outDir,
+		"--engine", fx.enginePath,
+		"--policy", fx.policyPath,
+		"--council-pool", fx.councilPoolPath,
+		"--common-root", fx.commonRoot,
+		"--caseapi-addr", "127.0.0.1:0",
+		"--council-backend", "councilapi",
+		"--invalid-attempt-limit", "2",
+		"--lawyer-timeout-seconds", "30",
+		"--timeout-seconds", "1",
+	)
+	defer proc.kill()
 
-	caseID := "bb-council-deadline"
-	outDir := svc.outputDir("service-council-deadline-case")
-	createCase(ctx, t, svc.baseURL, map[string]any{
-		"case_id":                 caseID,
-		"run_id":                  "run-" + caseID,
-		"complaint_path":          fx.complaintPath,
-		"out_dir":                 outDir,
-		"policy_path":             fx.policyPath,
-		"council_pool_path":       fx.councilPoolPath,
-		"common_root":             fx.commonRoot,
-		"engine_path":             fx.enginePath,
-		"council_backend":         "councilapi",
-		"invalid_attempt_limit":   2,
-		"lawyer_timeout_seconds":  30,
-		"council_timeout_seconds": 1,
-	})
-
-	lawyerBase := svc.baseURL + "/lawyerapi/v1"
-	councilBase := svc.baseURL + "/councilapi/v1"
+	caseBase := proc.waitForStderrPrefix(ctx, t, "caseapi listening on ")
+	lawyerBase := caseBase + "/lawyerapi/v1"
+	councilBase := caseBase + "/councilapi/v1"
 	completeLawyerPhases(ctx, t, lawyerBase, caseID)
 
 	waitCouncilReady(ctx, t, councilBase, caseID, "C1")
@@ -355,14 +272,15 @@ func TestBlackBoxCouncilMemberDeadlineFailureThroughService(t *testing.T) {
 		},
 	}, true)
 
-	result := pollResultStatus(ctx, t, svc.baseURL, caseID, "done")
-	resultObj := mapAny(result["result"])
-	answers := mapAny(resultObj["answers"])
+	if err := proc.wait(); err != nil {
+		t.Fatalf("aard case exited with error: %v\nstderr:\n%s\nstdout:\n%s", err, proc.stderrString(), proc.stdoutString())
+	}
+	summary := lastJSONLine(t, proc.stdoutString())
+	assertString(t, summary, "status", "ok")
+	answers := mapAny(summary["answers"])
 	if intValue(answers["C2"]) != 72 || intValue(answers["C3"]) != 72 {
 		t.Fatalf("answers = %#v, want C2 and C3 answers", answers)
 	}
-	record := pollCaseRecordStatus(ctx, t, svc.baseURL, caseID, "completed")
-	assertServiceRecord(t, record, "completed", "ok")
 
 	run := readJSONFile(t, filepath.Join(outDir, "run.json"))
 	assertString(t, run, "status", "ok")
@@ -548,32 +466,6 @@ func (fx *blackBoxFixture) processLogPaths() (string, string) {
 		panic(err)
 	}
 	return filepath.Join(dir, fmt.Sprintf("%02d-stdout.log", seq)), filepath.Join(dir, fmt.Sprintf("%02d-stderr.log", seq))
-}
-
-type serviceProcess struct {
-	*testProcess
-	baseURL string
-	outRoot string
-}
-
-func (fx *blackBoxFixture) startService(ctx context.Context, t *testing.T) *serviceProcess {
-	t.Helper()
-	listen := freeListenAddr(t)
-	outRoot := filepath.Join(fx.dir, "service-out-"+strings.ReplaceAll(listen, ":", "-"))
-	proc := fx.startAAR(ctx, "service",
-		"--listen", listen,
-		"--registry-dir", filepath.Join(fx.dir, "registry-"+strings.ReplaceAll(listen, ":", "-")),
-		"--out-root", outRoot,
-		"--aard-bin", fx.aarBin,
-		"--common-root", fx.commonRoot,
-		"--engine", fx.enginePath,
-	)
-	proc.waitForStderrPrefix(ctx, t, "aard service listening on ")
-	return &serviceProcess{testProcess: proc, baseURL: "http://" + listen, outRoot: outRoot}
-}
-
-func (svc *serviceProcess) outputDir(name string) string {
-	return filepath.Join(svc.outRoot, name)
 }
 
 type testProcess struct {
@@ -853,43 +745,6 @@ func postJSONExpectOK(ctx context.Context, t *testing.T, endpoint string, body m
 	return resp
 }
 
-func createCase(ctx context.Context, t *testing.T, serviceBase string, body map[string]any) map[string]any {
-	t.Helper()
-	return postJSONExpectOK(ctx, t, serviceBase+"/api/v1/cases", body, true)
-}
-
-func pollResultStatus(ctx context.Context, t *testing.T, serviceBase string, caseID string, want string) map[string]any {
-	t.Helper()
-	endpoint := serviceBase + "/api/v1/cases/" + url.PathEscape(caseID) + "/result"
-	for {
-		resp := getJSON(ctx, t, endpoint)
-		if mapString(resp["status"]) == want {
-			return resp
-		}
-		select {
-		case <-ctx.Done():
-			t.Fatalf("timeout waiting for result status %q; last response=%#v", want, resp)
-		case <-time.After(100 * time.Millisecond):
-		}
-	}
-}
-
-func pollCaseRecordStatus(ctx context.Context, t *testing.T, serviceBase string, caseID string, want string) map[string]any {
-	t.Helper()
-	endpoint := serviceBase + "/api/v1/cases/" + url.PathEscape(caseID)
-	for {
-		resp := getJSON(ctx, t, endpoint)
-		if mapString(mapAny(resp["case"])["status"]) == want {
-			return resp
-		}
-		select {
-		case <-ctx.Done():
-			t.Fatalf("timeout waiting for case record status %q; last response=%#v", want, resp)
-		case <-time.After(100 * time.Millisecond):
-		}
-	}
-}
-
 func getJSON(ctx context.Context, t *testing.T, endpoint string) map[string]any {
 	t.Helper()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
@@ -1061,26 +916,6 @@ func assertFailure(t *testing.T, failure map[string]any, role string, reason str
 	assertString(t, failure, "reason", reason)
 	if mapString(failure["opportunity_id"]) == "" {
 		t.Fatalf("failure missing opportunity_id: %#v", failure)
-	}
-}
-
-func assertServiceRecord(t *testing.T, record map[string]any, wantStatus string, wantSummaryStatus string) {
-	t.Helper()
-	caseObj := mapAny(record["case"])
-	assertString(t, caseObj, "status", wantStatus)
-	if got := intValue(caseObj["exit_code"]); got != 0 {
-		t.Fatalf("exit_code = %d, want 0 in %#v", got, caseObj)
-	}
-	summary := mapAny(caseObj["summary"])
-	assertString(t, summary, "status", wantSummaryStatus)
-	for _, key := range []string{"stdout_log", "stderr_log"} {
-		path := mapString(caseObj[key])
-		if path == "" {
-			t.Fatalf("case record missing %s: %#v", key, caseObj)
-		}
-		if _, err := os.Stat(path); err != nil {
-			t.Fatalf("stat %s %q: %v", key, path, err)
-		}
 	}
 }
 

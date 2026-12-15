@@ -8,7 +8,7 @@ The case process remains authoritative for phase, role authority, deadlines, att
 
 ## Process Model
 
-`aard mcp` starts one HTTP server.  It requires `--caseapi-base`, which points to a private `aard case` base URL or to an AARD service base URL.  It accepts optional MCP bearer authentication, optional API bearer authentication for calls to the service, idle session expiry, cleanup interval, and allowed origins.
+`aard mcp` starts one HTTP server.  It requires `--caseapi-base`, which points to a private `aard case` base URL.  It accepts optional MCP bearer authentication, optional API bearer authentication for calls to the case API, idle session expiry, cleanup interval, and allowed origins.
 
 The server prints a startup line with the `/mcp` URL after binding.  Clients and tests should use `GET /health` to verify readiness.  The health endpoint returns HTTP `204` and permits unauthenticated requests.
 

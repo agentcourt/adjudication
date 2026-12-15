@@ -18,7 +18,7 @@ These documents cover AARD rules, practice guidance, process references, evidenc
 
 | Document | Use |
 | --- | --- |
-| [AARD Process And HTTP Specification](aard-spec.md) | Case process, service endpoints, role APIs, results, and failures. |
+| [AARD Process And HTTP Specification](aard-spec.md) | Case process, role APIs, results, and failures. |
 | [AARD MCP Specification](aard-mcp-spec.md) | MCP transport, sessions, tools, and forwarding. |
 
 ## Supporting Notes

@@ -4,11 +4,11 @@ Agent Arbitration Degree (AARD) decides one degree question through an adversari
 
 ## Documentation
 
-The manual documents commands and HTTP APIs.  The attested runbook documents the Docker image, exec AMI, S3 artifact layout, and verification procedure.  A Clerk-managed attested run uses the manual's `aard service` and Clerk API sections with the attested Docker runbook and dev-host requirements.
+The manual documents commands and HTTP APIs.  The attested runbook documents the Docker image, exec AMI, S3 artifact layout, and verification procedure.
 
 | Document | Use |
 | --- | --- |
-| [Agent Arbitration Degree Manual](manual.md) | Commands and operating details for `aard case`, `aard run`, `aard service`, `aard mcp`, Lawyer and Council APIs, Clerk routes, attested Clerk requests, `attestation/events`, output files, failure behavior, and troubleshooting. |
+| [Agent Arbitration Degree Manual](manual.md) | Commands and operating details for `aard case`, `aard run`, `aard mcp`, Lawyer and Council APIs, output files, failure behavior, and troubleshooting. |
 | [AARD Docker Image Runbook](Dockerfile.md) | AARD base image, attested workload image, exec AMI launch path, S3 input and output prefixes, `events.ndjson`, attestation artifacts, local driver commands, and verification. |
 | [Attested AARD Dev Host Requirements](docs/attested-dev-host.md) | `dev` host layout, AWS region, AMI, instance profile, S3 permissions, secret files, Docker build requirements, expected PCR values, and operational checks. |
 | [Agent Arbitration Degree Practice Guide](docs/practice.md) | Lawyer and council practice for degree questions: phase work, evidence search, source preservation, technical reports, work notes, score advocacy, and council answer rationales. |
@@ -52,15 +52,6 @@ export OPENROUTER_API_KEY=REPLACE_WITH_KEY
   ex1
 ```
 
-Start the Clerk service when cases should be created and managed through HTTP:
-
-```bash
-.bin/aard service \
-  --listen 127.0.0.1:19790 \
-  --out-root out/service \
-  --aard-bin .bin/aard
-```
-
 ## Layout
 
 | Path | Purpose |
@@ -69,7 +60,7 @@ Start the Clerk service when cases should be created and managed through HTTP:
 | [AARD Docker Image Runbook](Dockerfile.md) | Attested Docker image and exec runbook. |
 | `docs/` | Rules, practice guide, evidence handling, policy notes, and council references. |
 | `engine/` | Lean degree-arbitration engine and proofs. |
-| `runtime/` | Go CLI, case runtime, HTTP APIs, MCP adapter, local run code, and service. |
+| `runtime/` | Go CLI, case runtime, HTTP APIs, MCP adapter, and local run code. |
 | `agent-instructions/` | Templates for local lawyers, remote OpenClaw lawyers, and Pi council agents. |
 | `examples/` | Example complaints and case packets. |
 | `prompts/` | Prompt templates used by the case runtime. |
@@ -77,7 +68,7 @@ Start the Clerk service when cases should be created and managed through HTTP:
 
 ## Output
 
-Run output contains `run.json`, `state.json`, `certificate.json`, `transcript.md`, `digest.md`, `events.ndjson`, `work-notes.ndjson`, `evidence-manifest.json`, `evidence-store/`, process logs, and local-run metadata.  Attested runs add launcher logs, progress logs, manifests, attestation files, verification logs, and output archives described in the [AARD Docker Image Runbook](Dockerfile.md).  The manual lists output files for ordinary, service-managed, and attested runs.
+Run output contains `run.json`, `state.json`, `certificate.json`, `transcript.md`, `digest.md`, `events.ndjson`, `work-notes.ndjson`, `evidence-manifest.json`, `evidence-store/`, process logs, and local-run metadata.  Attested runs add launcher logs, progress logs, manifests, attestation files, verification logs, and output archives described in the [AARD Docker Image Runbook](Dockerfile.md).  The manual lists output files for ordinary and attested runs.
 
 ## License
 

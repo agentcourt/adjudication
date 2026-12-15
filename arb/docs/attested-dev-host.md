@@ -6,9 +6,9 @@ The paths, AMI id, and PCR values describe the recorded June and July 2026 deplo
 
 Attested AAR runs use the generic exec AMI launcher from the `attest` repository and add AAR-specific Docker, S3, secret, and verification requirements.  Start with [Dev Host Requirements](../../docs/attest-host.md), which defines the generic `dev` host, Nix, EC2, IAM, and launched-instance assumptions for `attest`.  This document adds the requirements for building the AAR attested workload image, staging inputs, launching the Docker-enabled exec AMI, collecting S3 artifacts, and verifying an AAR attestation.
 
-The via-service request path lives in the [Agent Arbitration Manual](../manual.md#aar-service) and its [Clerk API](../manual.md#clerk-api) section.  The image build, exec AMI run path, S3 artifact layout, and verification commands live in the [AAR Docker Image Runbook](../Dockerfile.md).  This document defines the `dev` host requirements those paths assume.
+The image build, exec AMI run path, S3 artifact layout, and verification commands live in the [AAR Docker Image Runbook](../Dockerfile.md).  This document defines the `dev` host requirements those paths assume.
 
-The attested AAR path supports checked-in examples and Clerk-style local case inputs.  Example mode selects a case inside the AAR Docker image with `AAR_EXAMPLE`.  Case-packet mode packages a local `complaint_path` and optional `case_files` into `case.tar.gz` and `case-packet.json`, uploads them under the S3 input prefix through `dev`, and records their hashes in the attestation manifest.
+The attested AAR path supports checked-in examples and local case inputs.  Example mode selects a case inside the AAR Docker image with `AAR_EXAMPLE`.  Case-packet mode packages a local `complaint_path` and optional `case_files` into `case.tar.gz` and `case-packet.json`, uploads them under the S3 input prefix through `dev`, and records their hashes in the attestation manifest.
 
 ## Host Layout
 
@@ -48,11 +48,11 @@ The verified bucket is `s3://agentcourt-data` in `us-east-2`, with all AAR attes
 | --- | --- | --- | --- |
 | `s3://agentcourt-data/arbattest/images/` | `dev` Docker build step | Exec AMI | `arb-glue-poc.tar`, the Docker archive loaded by `run-aar.sh`. |
 | `s3://agentcourt-data/arbattest/aar-inputs/<example>-<stamp>/` | `dev` staging step | Exec workload container on exec AMI | `auth.json` and `keys.sh`. |
-| `s3://agentcourt-data/arbattest/aar-runs/<run-id>/` | Exec workload container on exec AMI | `dev` polling, Clerk monitoring, and download steps | `events.ndjson` during execution, plus `run.log`, `aar-output.tar.gz`, `manifest.json`, `manifest.sha384`, and `attestation.b64` on success. |
-| `s3://agentcourt-data/arbattest/aar-runs/<run-id>/` | Exec workload container on exec AMI | `dev` polling, Clerk monitoring, and download steps | `events.ndjson` if AAR created it, plus `run.log` and `aar-partial.tar.gz` on current AAR failure paths. |
+| `s3://agentcourt-data/arbattest/aar-runs/<run-id>/` | Exec workload container on exec AMI | `dev` polling and download steps | `events.ndjson` during execution, plus `run.log`, `aar-output.tar.gz`, `manifest.json`, `manifest.sha384`, and `attestation.b64` on success. |
+| `s3://agentcourt-data/arbattest/aar-runs/<run-id>/` | Exec workload container on exec AMI | `dev` polling and download steps | `events.ndjson` if AAR created it, plus `run.log` and `aar-partial.tar.gz` on current AAR failure paths. |
 | `s3://agentcourt-data/arbattest/container-poc/` | Container proof runs | Operator verification | Small proof outputs for the attested workload image in attestation-only mode. |
 
-The output prefix is the attestation record location.  The launcher console output is not the record.  Clerk reads `events.ndjson` from this prefix while an attested run is active, then uses the downloaded local copy or extracted archive after the run completes.
+The output prefix is the attestation record location.  The launcher console output is not the record.
 
 Verification reads the downloaded S3 files, checks the manifest hash, checks archive hashes, parses `attestation.b64`, and verifies that Nitro TPM user data equals `manifest.sha384`.  The live `events.ndjson` object supports monitoring, but the verified event log is the copy inside the manifest-bound archive.  A complete success prefix has a small object count: five terminal objects plus the live event log.
 
@@ -154,4 +154,4 @@ rm -f /tmp/arbattest-s3-probe.txt
 
 ## References
 
-The via-service request path lives in the [Agent Arbitration Manual](../manual.md#aar-service) and [Clerk API](../manual.md#clerk-api) section.  The generic host and AMI requirements live in [Dev Host Requirements](../../docs/attest-host.md).  The AAR image build and run sequence lives in [AAR Docker Image Runbook](../Dockerfile.md).  The lower-level attested runner is `arb/tools/run-arb-attested.py`, and the one-example wrapper is `arb/tools/run-one-attested-arb.sh`.
+The generic host and AMI requirements live in [Dev Host Requirements](../../docs/attest-host.md).  The AAR image build and run sequence lives in [AAR Docker Image Runbook](../Dockerfile.md).  The lower-level attested runner is `arb/tools/run-arb-attested.py`, and the one-example wrapper is `arb/tools/run-one-attested-arb.sh`.

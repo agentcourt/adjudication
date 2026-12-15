@@ -58,31 +58,6 @@ export OPENROUTER_API_KEY=REPLACE_WITH_KEY
 
 The lawyers do not need host filesystem access to the output directory.  They receive case access through MCP tools backed by the Role API.  Work notes sent through `send_work_notes` are written to `work-notes.ndjson`.
 
-## Clerk Service Run
-
-The clerk service can create the same full local-agent case.  Start the service, then post a create request with `mode: "run"` or omit `mode`, since `run` is the default.  The service stores one `service-case.json` in the output directory and proxies Role API requests by `case_id`.
-
-```bash
-.bin/adc service \
-  --listen 127.0.0.1:19870 \
-  --output-root out/adc-service \
-  --adc-bin .bin/adc \
-  --engine .bin/adcengine
-```
-
-```bash
-curl -sS -X POST http://127.0.0.1:19870/clerk/v1/cases \
-  -H 'content-type: application/json' \
-  --data '{
-    "case_id": "adc-ex1",
-    "complaint_path": "examples/ex1/complaint.md",
-    "out_dir": "out/adc-service/adc-ex1",
-    "lawyer_auth": "codex",
-    "codex_auth_path": "PATH/TO/auth.json",
-    "juror_personas": "../common/data/personas/pool.jsonl"
-  }'
-```
-
 ## Outputs
 
 The selected output directory contains the case record and generated setup files.  `run.json` is the machine-readable result.  `digest.md` and `transcript.md` provide written summaries, while `events.ndjson`, `run.db`, `work-notes.ndjson`, and process logs support detailed review.
