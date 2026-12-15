@@ -56,13 +56,14 @@ endpoints advertised `tools` and the models still could not complete the work.
 | `google/gemma-3-12b-it` | Returned empty content with no tool call. |
 | `qwen/qwen3-30b-a3b-instruct-2507` | Timed out after 15m0s rather than erroring. |
 
-The `args: must be string` case concerns the adapter argument format.  The observed model repeated invalid calls until the opportunity ended.  Whether the Pi `mcp` wrapper should accept an
-object as well as a string is a question for the adapter rather than this
-repository.
+The `args: must be string` case concerns the adapter argument format.  The
+observed model repeated invalid calls until the opportunity ended.  Council
+members have called the case tools directly since eb8abf4 (2026-12-12) and no
+longer use the Pi `mcp` wrapper, so the question whether that wrapper should
+accept an object is closed.
 
-No decision taken.  The pool regenerated on 2026-12-11 contains neither model,
-and each of its records voted in one Pi council replay
-(`model-pool/docs/sampling-runbook.md`).
+The pool regenerated on 2026-12-11 contains neither model, and each of its
+records voted in one Pi council replay (`model-pool/docs/sampling-runbook.md`).
 
 ## Design questions with no decision yet
 
@@ -125,7 +126,8 @@ path.  The Iran-airspace example now uses the supported `aar run` path.
 Attested execution was not exercised, at your instruction: the environment is not
 set up for it.
 
-ADC and AARD were not run live at all.  Only their Go tests were executed.
+ADC and AARD, which this review left untested, have run live since 2026-12-11:
+ADC runs `121858` and `125433`, and AARD run `124351`.
 
 ## Settled, so they are not re-raised
 
